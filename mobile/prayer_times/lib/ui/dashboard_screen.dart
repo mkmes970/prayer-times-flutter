@@ -272,7 +272,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
             if (activity != null)
               Positioned.fill(
-                child: PrayerActivityScreen(status: activity, now: now),
+                child: PrayerActivityScreen(
+                  status: activity,
+                  now: now,
+                  iqamaNoticeEnabled: controller.settings.iqamaNoticeEnabled,
+                ),
               ),
             Positioned.fill(
               child: LayoutBuilder(builder: (context, constraints) {

@@ -1057,6 +1057,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 icon: const Icon(Icons.save_outlined),
                 label: Text(_savingNames ? 'جارٍ الحفظ…' : 'حفظ الاسم'),
               ),
+              _section('تنبيه إقامة الصلاة'),
+              SwitchListTile(
+                key: const ValueKey('iqama-notice-toggle'),
+                contentPadding: EdgeInsets.zero,
+                title: const Text('عرض شاشة تنبيه الإقامة'),
+                subtitle: const Text(
+                  'تنبيه للمصلين بعدم القيام حتى يتقدم الإمام إلى المحراب، في آخر 30 ثانية قبل الإقامة. عند الإيقاف يبقى العداد الحالي.',
+                ),
+                value: controller.settings.iqamaNoticeEnabled,
+                onChanged: (value) => controller.updateSettings(
+                  controller.settings.copyWith(iqamaNoticeEnabled: value),
+                ),
+              ),
               _section('مواقيت الصلاة حسب المنطقة'),
               if (kIsWeb)
                 RegionSelector(
@@ -1715,6 +1728,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       'مواقيت الصلاة حسب المنطقة',
       'السمات',
       'اسم المسجد',
+      'تنبيه إقامة الصلاة',
       'تنبيهات الأذان',
       'عرض الأحاديث',
       'الشريط السفلي',

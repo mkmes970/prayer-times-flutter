@@ -35,6 +35,7 @@ class AppSettings {
     this.showHijriDate = true,
     this.hadithEnabled = false,
     this.adhanEnabled = false,
+    this.iqamaNoticeEnabled = false,
     this.prayerSummaryEnabled = false,
     this.prayerSummaryPermissionRequested = false,
     this.adhanPrayerEnabled = defaultAdhanPrayerEnabled,
@@ -86,6 +87,7 @@ class AppSettings {
   final bool showHijriDate;
   final bool hadithEnabled;
   final bool adhanEnabled;
+  final bool iqamaNoticeEnabled;
   final bool prayerSummaryEnabled;
   final bool prayerSummaryPermissionRequested;
   final Map<String, bool> adhanPrayerEnabled;
@@ -134,6 +136,7 @@ class AppSettings {
     bool? showHijriDate,
     bool? hadithEnabled,
     bool? adhanEnabled,
+    bool? iqamaNoticeEnabled,
     bool? prayerSummaryEnabled,
     bool? prayerSummaryPermissionRequested,
     Map<String, bool>? adhanPrayerEnabled,
@@ -185,6 +188,7 @@ class AppSettings {
       showHijriDate: showHijriDate ?? this.showHijriDate,
       hadithEnabled: hadithEnabled ?? this.hadithEnabled,
       adhanEnabled: adhanEnabled ?? this.adhanEnabled,
+      iqamaNoticeEnabled: iqamaNoticeEnabled ?? this.iqamaNoticeEnabled,
       prayerSummaryEnabled: prayerSummaryEnabled ?? this.prayerSummaryEnabled,
       prayerSummaryPermissionRequested: prayerSummaryPermissionRequested ??
           this.prayerSummaryPermissionRequested,
@@ -245,6 +249,7 @@ class AppSettings {
         'showHijriDate': showHijriDate,
         'hadithEnabled': hadithEnabled,
         'adhanEnabled': adhanEnabled,
+        'iqamaNoticeEnabled': iqamaNoticeEnabled,
         'prayerSummaryEnabled': prayerSummaryEnabled,
         'prayerSummaryPermissionRequested': prayerSummaryPermissionRequested,
         'adhanPrayerEnabled': adhanPrayerEnabled,
@@ -333,6 +338,7 @@ class AppSettings {
       showHijriDate: boolean('showHijriDate', true),
       hadithEnabled: boolean('hadithEnabled', false),
       adhanEnabled: boolean('adhanEnabled', false),
+      iqamaNoticeEnabled: boolean('iqamaNoticeEnabled', false),
       prayerSummaryEnabled: boolean('prayerSummaryEnabled', false),
       prayerSummaryPermissionRequested:
           boolean('prayerSummaryPermissionRequested', false),

@@ -45,10 +45,11 @@ void main() {
         markers.add(key.value.substring('settings-section:'.length));
       }
     }
-    expect(markers.take(13), [
+    expect(markers.take(14), [
       'مواقيت الصلاة حسب المنطقة',
       'السمات',
       'اسم المسجد',
+      'تنبيه إقامة الصلاة',
       'تنبيهات الأذان',
       'عرض الأحاديث',
       'الشريط السفلي',
@@ -60,6 +61,25 @@ void main() {
       'شهر رمضان المبارك',
       'حجم خط اسم المسجد والساعة',
     ]);
+    expect(
+      markers.indexOf('تنبيه إقامة الصلاة'),
+      greaterThan(markers.indexOf('اسم المسجد')),
+    );
+    expect(
+      markers.indexOf('تنبيه إقامة الصلاة'),
+      lessThan(markers.indexOf('تنبيهات الأذان')),
+    );
+    final noticeToggle = find.byKey(const ValueKey('iqama-notice-toggle'));
+    await tester.scrollUntilVisible(
+      noticeToggle,
+      400,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(tester.widget<SwitchListTile>(noticeToggle).value, isFalse);
+    await tester.tap(noticeToggle);
+    await tester.pumpAndSettle();
+    expect(controller.settings.iqamaNoticeEnabled, isTrue);
+    expect(repository.data.settings.iqamaNoticeEnabled, isTrue);
     expect(
       markers.indexOf('إدارة المناطق والمواقيت'),
       greaterThan(markers.indexOf('حجم خط اسم المسجد والساعة')),

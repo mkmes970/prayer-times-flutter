@@ -9,6 +9,7 @@ void main() {
   const fresh = AppSettings();
   check(!fresh.hadithEnabled, 'Hadiths disabled by default');
   check(!fresh.adhanEnabled, 'Adhan audio is off by default');
+  check(!fresh.iqamaNoticeEnabled, 'Iqama notice is off by default');
   check(!fresh.prayerSummaryEnabled, 'Prayer summary is off by default');
   check(
     !fresh.prayerSummaryPermissionRequested,
@@ -23,6 +24,11 @@ void main() {
   check(adhanSettings.adhanEnabled, 'Adhan master switch is persisted');
   check(!adhanSettings.adhanPrayerEnabled['asr']!, 'Prayer mute is persisted');
   check(adhanSettings.adhanPrayerEnabled['isha']!, 'Other prayer remains on');
+  final iqamaNoticeSettings = AppSettings.fromJson(
+    fresh.copyWith(iqamaNoticeEnabled: true).toJson(),
+  );
+  check(
+      iqamaNoticeSettings.iqamaNoticeEnabled, 'Iqama notice setting persists');
   check(!AppSettings.fromJson({'timingDefaultsVersion': 1}).hadithEnabled,
       'Older settings default to disabled');
   check(

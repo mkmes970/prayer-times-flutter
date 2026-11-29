@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../state/prayer_controller.dart';
@@ -11,11 +13,13 @@ class PrayerActivityScreen extends StatelessWidget {
   const PrayerActivityScreen({
     required this.status,
     required this.now,
+    this.iqamaNoticeEnabled = false,
     super.key,
   });
 
   final PrayerScreenStatus status;
   final DateTime now;
+  final bool iqamaNoticeEnabled;
 
   bool get _isBlack =>
       status.phase == PrayerScreenPhase.prayerBlackout ||
@@ -26,6 +30,10 @@ class PrayerActivityScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (status.phase == PrayerScreenPhase.iqamaCountdown &&
+        iqamaNoticeEnabled) {
+      return _IqamaNoticeScreen(status: status, now: now);
+    }
     if (status.phase == PrayerScreenPhase.ramadanTaraweeh ||
         status.phase == PrayerScreenPhase.ramadanQiyam) {
       return _BlackPrayerScreen(title: status.label, now: now);
@@ -234,6 +242,225 @@ class PrayerActivityScreen extends StatelessWidget {
               );
             },
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _IqamaNoticeScreen extends StatefulWidget {
+  const _IqamaNoticeScreen({required this.status, required this.now});
+
+  final PrayerScreenStatus status;
+  final DateTime now;
+
+  @override
+  State<_IqamaNoticeScreen> createState() => _IqamaNoticeScreenState();
+}
+
+class _IqamaNoticeScreenState extends State<_IqamaNoticeScreen>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _glow = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1800),
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _glow.dispose();
+    super.dispose();
+  }
+
+  TextStyle _textStyle({
+    required double size,
+    required Color color,
+    FontWeight weight = FontWeight.w400,
+    double height = 1.2,
+  }) =>
+      TextStyle(
+        fontFamily: 'Amiri',
+        fontSize: size,
+        height: height,
+        color: color,
+        fontWeight: weight,
+      );
+
+  Widget _fitLine(String value, TextStyle style) => FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          value,
+          maxLines: 1,
+          softWrap: false,
+          textAlign: TextAlign.center,
+          textDirection: TextDirection.rtl,
+          style: style,
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final microseconds = widget.status.remainingAt(widget.now).inMicroseconds;
+    final seconds = (microseconds / Duration.microsecondsPerSecond).ceil();
+    const ink = Color(0xFF173E2B);
+    const red = Color(0xFFA5222A);
+    const gold = Color(0xFF866B2F);
+
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final scale = math
+                .min(constraints.maxWidth / 1024, constraints.maxHeight / 465)
+                .clamp(.7, 1.4)
+                .toDouble();
+            return Stack(
+              children: [
+                Positioned(
+                  top: 10 * scale,
+                  right: 14 * scale,
+                  child: Container(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 14 * scale,
+                      vertical: 4 * scale,
+                    ),
+                    decoration: BoxDecoration(
+                      color: ink,
+                      border: Border.all(color: gold, width: scale),
+                      borderRadius: BorderRadius.circular(13 * scale),
+                    ),
+                    child: Semantics(
+                      liveRegion: true,
+                      label: 'الوقت المتبقي $seconds ثانية',
+                      child: Text(
+                        '00:${seconds.toString().padLeft(2, '0')}',
+                        textDirection: TextDirection.ltr,
+                        style: _textStyle(
+                          size: 24 * scale,
+                          color: Colors.white,
+                          weight: FontWeight.w700,
+                          height: 1.15,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned.fill(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      18 * scale,
+                      48 * scale,
+                      18 * scale,
+                      5 * scale,
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      children: [
+                        _fitLine(
+                          'عن أبي قتادة الحارث بن رِبعي رضي الله عنه، عن النبي ﷺ أنه قال:',
+                          _textStyle(
+                            size: 34 * scale,
+                            color: ink,
+                            weight: FontWeight.w700,
+                            height: 1.28,
+                          ),
+                        ),
+                        _fitLine(
+                          '«لا تقوموا حتى تروني، وعليكم السَّكينة»',
+                          _textStyle(
+                            size: 49 * scale,
+                            color: red,
+                            weight: FontWeight.w700,
+                            height: 1.2,
+                          ),
+                        ),
+                        _fitLine(
+                          'رواه البخاري (909)',
+                          _textStyle(
+                            size: 23 * scale,
+                            color: gold,
+                            height: 1.2,
+                          ),
+                        ),
+                        AnimatedBuilder(
+                          animation: _glow,
+                          builder: (context, _) {
+                            final pulse = _glow.value;
+                            return Transform.scale(
+                              scale: 1 + .02 * pulse,
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  'أيها المصلون الكرام',
+                                  maxLines: 1,
+                                  softWrap: false,
+                                  textAlign: TextAlign.center,
+                                  textDirection: TextDirection.rtl,
+                                  style: _textStyle(
+                                    size: 70 * scale,
+                                    color: const Color(0xFF111111),
+                                    weight: FontWeight.w700,
+                                    height: 1.12,
+                                  ).copyWith(
+                                    shadows: [
+                                      Shadow(
+                                        color: Color.fromRGBO(
+                                          195,
+                                          0,
+                                          32,
+                                          .42 + .4 * pulse,
+                                        ),
+                                        blurRadius: 6 + 22 * pulse,
+                                      ),
+                                      Shadow(
+                                        color: Color.fromRGBO(
+                                          220,
+                                          0,
+                                          38,
+                                          .22 + .38 * pulse,
+                                        ),
+                                        blurRadius: 13 + 28 * pulse,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                        _fitLine(
+                          'الإمام هو من يحدد موعد إقامة الصلاة.',
+                          _textStyle(
+                            size: 36 * scale,
+                            color: ink,
+                            weight: FontWeight.w700,
+                            height: 1.24,
+                          ),
+                        ),
+                        _fitLine(
+                          'لا تقوموا حتى تروا الإمام يتقدم إلى المحراب.',
+                          _textStyle(
+                            size: 33 * scale,
+                            color: ink,
+                            height: 1.24,
+                          ),
+                        ),
+                        _fitLine(
+                          'العدّاد وُضع لتنظيم الوقت فقط.',
+                          _textStyle(
+                            size: 29 * scale,
+                            color: gold,
+                            weight: FontWeight.w700,
+                            height: 1.24,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
         ),
       ),
     );
