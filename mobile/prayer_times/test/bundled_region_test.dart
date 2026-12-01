@@ -72,6 +72,7 @@ void main() {
       'مواقيت الصلاة لقرية تل علي',
       'مواقيت الصلاة لناحية الزاب وضواحيها',
       'مواقيت الصلاة لقرية تل الذهب',
+      'مواقيت الصلاة لقرية ذربان',
     ]);
     expect(
         regions.map((region) => region.id).toSet(), hasLength(regions.length));
@@ -119,6 +120,52 @@ void main() {
       '19:21',
     );
   });
+
+  test(
+    'Dhirban is selectable with its exact annual schedule',
+    () async {
+      final regions = await loadBundledSchedules();
+      final dhirban = regions.singleWhere(
+        (region) => region.name == 'مواقيت الصلاة لقرية ذربان',
+      );
+      expect(dhirban.annualDays.length, 366);
+
+      final january = dhirban.timesFor(DateTime(2027, 1, 1))!;
+      expect(january['fajrFirst'], '05:34');
+      expect(january['fajrSecond'], '05:49');
+      expect(january['sunrise'], '07:13');
+      expect(january['dhuhr'], '12:15');
+      expect(january['asr'], '14:49');
+      expect(january['maghrib'], '17:10');
+      expect(january['isha'], '18:35');
+      expect(
+        dhirban.timesFor(DateTime(2028, 2, 29))!['isha'],
+        '19:22',
+      );
+
+      final repo = _MemoryRepository(
+        AppData(
+          regions: {for (final region in regions) region.id: region},
+          selectedRegionId: '',
+          settings: AppData.empty().settings,
+        ),
+      );
+      final controller = PrayerController(repository: repo);
+      await controller.initialize();
+      addTearDown(controller.dispose);
+      await controller.selectRegion(dhirban.id);
+      expect(controller.selectedRegion?.name, 'مواقيت الصلاة لقرية ذربان');
+
+      final reopened = PrayerController(repository: repo);
+      await reopened.initialize();
+      addTearDown(reopened.dispose);
+      expect(reopened.selectedRegion?.name, 'مواقيت الصلاة لقرية ذربان');
+      expect(
+        reopened.selectedRegion!.timesFor(DateTime(2028, 2, 29))!['isha'],
+        '19:22',
+      );
+    },
+  );
 
   test(
     'Abbasi is selectable and saved alongside the existing region',

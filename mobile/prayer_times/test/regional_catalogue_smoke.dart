@@ -19,7 +19,7 @@ void main() {
   final paths = RegExp(
     r"'(assets/data/[^']+\.json)'",
   ).allMatches(catalogue).map((match) => match.group(1)!).toList();
-  check(paths.length == 12, 'All twelve approved regions must be registered.');
+  check(paths.length == 13, 'All thirteen approved regions must be registered.');
   final regions = paths.map((path) {
     check(manifest.contains('    - $path'), 'Missing Flutter asset: $path');
     return regionFromScheduleFile(
@@ -32,6 +32,30 @@ void main() {
   );
   final talAlDhahab = regions.singleWhere(
     (region) => region.name == 'مواقيت الصلاة لقرية تل الذهب',
+  );
+  final dhirban = regions.singleWhere(
+    (region) => region.name == 'مواقيت الصلاة لقرية ذربان',
+  );
+  check(dhirban.annualDays.length == 366, 'Incomplete Dhirban table.');
+  final dhirbanRestored = AppData.fromJson(jsonDecode(jsonEncode(AppData(
+    regions: {for (final region in regions) region.id: region},
+    selectedRegionId: dhirban.id,
+    settings: AppData.empty().settings,
+  ).toJson())));
+  check(dhirbanRestored.selectedRegionId == dhirban.id,
+      'Dhirban selection lost after reload.');
+  for (final year in [2026, 2027, 2028]) {
+    final region = dhirbanRestored.selectedRegion!;
+    check(region.timesFor(DateTime(year, 1, 1))!['fajrFirst'] == '05:34',
+        'Dhirban January first Fajr changed.');
+    check(region.timesFor(DateTime(year, 12, 31)) != null,
+        'Dhirban year-end lookup missing.');
+  }
+  check(
+    dhirbanRestored.selectedRegion!
+            .timesFor(DateTime(2028, 2, 29))!['isha'] ==
+        '19:22',
+    'Dhirban leap day changed.',
   );
   check(
       talAlDhahab.annualDays.length == 366, 'Incomplete Tal al-Dhahab table.');
