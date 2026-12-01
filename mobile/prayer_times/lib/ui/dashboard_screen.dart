@@ -148,6 +148,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ramadanWelcomeDismissedAt:
                     dismissed ? _ramadanPromptDismissedAt : null,
               );
+        final isDailyAdhkarImage =
+            activity?.phase == PrayerScreenPhase.morningAdhkarImage ||
+                activity?.phase == PrayerScreenPhase.eveningAdhkarImage;
         _offerRamadanChoice(now, activity);
         final design = widget.previewTheme ??
             themeForPeriod(
@@ -299,6 +302,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             child: _SettingsButton(
                               onPressed: () => _openSettings(context),
                               palette: palette,
+                              compact: isDailyAdhkarImage,
                             ),
                           ),
                         if (preview)
@@ -330,10 +334,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
 }
 
 class _SettingsButton extends StatelessWidget {
-  const _SettingsButton({required this.onPressed, required this.palette});
+  const _SettingsButton({
+    required this.onPressed,
+    required this.palette,
+    this.compact = false,
+  });
 
   final VoidCallback onPressed;
   final PrayerPeriodPalette palette;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -348,8 +357,15 @@ class _SettingsButton extends StatelessWidget {
           autofocus: true,
           visualDensity: VisualDensity.compact,
           onPressed: onPressed,
-          icon: Icon(Icons.settings_outlined, color: palette.accent, size: 18),
-          constraints: const BoxConstraints.tightFor(width: 38, height: 38),
+          icon: Icon(
+            Icons.settings_outlined,
+            color: palette.accent,
+            size: compact ? 13 : 18,
+          ),
+          constraints: BoxConstraints.tightFor(
+            width: compact ? 28 : 38,
+            height: compact ? 28 : 38,
+          ),
           tooltip: 'إعدادات التطبيق',
         ),
       ),

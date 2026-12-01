@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../state/prayer_controller.dart';
+import '../services/countdown_format.dart';
 import 'post_prayer_adhkar.dart';
 
 const _activityBeige = Color(0xFFF4E7C5);
@@ -28,8 +29,114 @@ class PrayerActivityScreen extends StatelessWidget {
   bool get _isAdhanAnnouncement =>
       status.phase == PrayerScreenPhase.fridayKhutbah;
 
+  bool get _isDailyAdhkarImage =>
+      status.phase == PrayerScreenPhase.morningAdhkarImage ||
+      status.phase == PrayerScreenPhase.eveningAdhkarImage;
+
   @override
   Widget build(BuildContext context) {
+    if (_isDailyAdhkarImage) {
+      final isMorning = status.phase == PrayerScreenPhase.morningAdhkarImage;
+      final milliseconds = status.remainingAt(now).inMilliseconds;
+      final remainingSeconds =
+          (milliseconds + Duration.millisecondsPerSecond - 1) ~/
+              Duration.millisecondsPerSecond;
+      final clock = '${now.hour.toString().padLeft(2, '0')}:'
+          '${now.minute.toString().padLeft(2, '0')}:'
+          '${now.second.toString().padLeft(2, '0')}';
+      return PopScope(
+        canPop: false,
+        child: Scaffold(
+          backgroundColor: const Color(0xFFF6F1E4),
+          body: SafeArea(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final scale = math
+                    .min(constraints.maxWidth / 1024,
+                        constraints.maxHeight / 465)
+                    .clamp(.65, 1.3)
+                    .toDouble();
+                return Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Center(
+                      child: Image.asset(
+                        isMorning
+                            ? 'assets/images/morning-adhkar.webp'
+                            : 'assets/images/evening-adhkar.webp',
+                        key: ValueKey(isMorning
+                            ? 'morning-adhkar-image'
+                            : 'evening-adhkar-image'),
+                        fit: BoxFit.contain,
+                        filterQuality: FilterQuality.high,
+                        cacheWidth: (constraints.maxWidth *
+                                MediaQuery.devicePixelRatioOf(context) *
+                                1.5)
+                            .round()
+                            .clamp(1, 7680),
+                      ),
+                    ),
+                    Positioned(
+                      top: 8 * scale,
+                      right: 10 * scale,
+                      child: Container(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 10 * scale,
+                          vertical: 4 * scale,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: .88),
+                          border: Border.all(
+                            color: const Color(0xFFB8954A),
+                            width: scale,
+                          ),
+                          borderRadius: BorderRadius.circular(10 * scale),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          textDirection: TextDirection.rtl,
+                          children: [
+                            Text(
+                              clock,
+                              key: const ValueKey('daily-adhkar-clock'),
+                              textDirection: TextDirection.ltr,
+                              style: TextStyle(
+                                color: Colors.red.shade800,
+                                fontSize: 22 * scale,
+                                fontWeight: FontWeight.w800,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                            SizedBox(width: 12 * scale),
+                            Text(
+                              formatCountdownDuration(
+                                Duration(seconds: remainingSeconds),
+                              ),
+                              key: const ValueKey('daily-adhkar-countdown'),
+                              textDirection: TextDirection.ltr,
+                              style: TextStyle(
+                                color: Colors.red.shade800,
+                                fontSize: 22 * scale,
+                                fontWeight: FontWeight.w800,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      );
+    }
     if (status.phase == PrayerScreenPhase.iqamaCountdown &&
         iqamaNoticeEnabled) {
       return _IqamaNoticeScreen(status: status, now: now);

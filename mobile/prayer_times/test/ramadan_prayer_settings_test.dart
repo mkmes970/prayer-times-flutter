@@ -31,6 +31,12 @@ void main() {
           theme: ThemeData(fontFamily: 'Amiri'),
           home: SettingsScreen(controller: controller)),
     );
+    final section = find
+        .byKey(const ValueKey('settings-menu:صلاة التراويح والقيام في رمضان'));
+    await tester.scrollUntilVisible(section, 350,
+        scrollable: find.byType(Scrollable).first);
+    await tester.tap(section);
+    await tester.pumpAndSettle();
     Future<void> reveal(String key) =>
         tester.scrollUntilVisible(find.byKey(ValueKey(key)), 150,
             maxScrolls: 60, scrollable: find.byType(Scrollable).first);

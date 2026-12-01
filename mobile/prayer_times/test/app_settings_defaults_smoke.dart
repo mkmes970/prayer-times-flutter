@@ -10,6 +10,10 @@ void main() {
   check(!fresh.hadithEnabled, 'Hadiths disabled by default');
   check(!fresh.adhanEnabled, 'Adhan audio is off by default');
   check(!fresh.iqamaNoticeEnabled, 'Iqama notice is off by default');
+  check(
+    !fresh.dailyAdhkarImagesEnabled,
+    'Morning/evening adhkar images are off by default',
+  );
   check(!fresh.prayerSummaryEnabled, 'Prayer summary is off by default');
   check(
     !fresh.prayerSummaryPermissionRequested,
@@ -29,6 +33,13 @@ void main() {
   );
   check(
       iqamaNoticeSettings.iqamaNoticeEnabled, 'Iqama notice setting persists');
+  final dailyAdhkarSettings = AppSettings.fromJson(
+    fresh.copyWith(dailyAdhkarImagesEnabled: true).toJson(),
+  );
+  check(
+    dailyAdhkarSettings.dailyAdhkarImagesEnabled,
+    'Morning/evening adhkar image setting persists',
+  );
   check(!AppSettings.fromJson({'timingDefaultsVersion': 1}).hadithEnabled,
       'Older settings default to disabled');
   check(

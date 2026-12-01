@@ -167,6 +167,9 @@ void main() {
     await tester.pumpWidget(MaterialApp(
       home: SettingsScreen(controller: controller),
     ));
+    await tester
+        .tap(find.byKey(const ValueKey('settings-menu:تنبيهات الأذان')));
+    await tester.pumpAndSettle();
     final master = find.widgetWithText(SwitchListTile, 'تفعيل صوت الأذان');
     await tester.scrollUntilVisible(
       master,

@@ -92,6 +92,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _savingHijriDate = false;
   bool _savingAdhanSettings = false;
   bool _savingDashboardLineColor = false;
+  String? _selectedSettingsSection;
 
   PrayerController get controller => widget.controller;
 
@@ -851,843 +852,906 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     : null;
         final hasPendingRegionSelection = regionSelection != null &&
             regionSelection != controller.selectedRegionId;
-        return Scaffold(
-          appBar: AppBar(title: Text('إعدادات ${controller.settings.appName}')),
-          body: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 36),
-            children: _orderSettingsSections([
-              ListTile(
-                key: const ValueKey('settings-section:السمات'),
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.palette_outlined),
-                title: const Text('السمات'),
-                subtitle: const Text('السمات ومعاينة مظهر كل وقت'),
-                trailing: const Icon(Icons.chevron_left),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => AppearanceScreen(controller: controller),
-                  ),
-                ),
+        final orderedSettings = _orderSettingsSections([
+          ListTile(
+            key: const ValueKey('settings-section:السمات'),
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.palette_outlined),
+            title: const Text('السمات'),
+            subtitle: const Text('السمات ومعاينة مظهر كل وقت'),
+            trailing: const Icon(Icons.chevron_left),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => AppearanceScreen(controller: controller),
               ),
-              KeyedSubtree(
-                key: const ValueKey('settings-section:رسائل النظام'),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (controller.storageError != null)
-                      _WarningPanel(message: controller.storageError!),
-                    if (controller.lastActionError != null)
-                      _WarningPanel(message: controller.lastActionError!),
-                  ],
-                ),
-              ),
-              _section('عرض الأحاديث'),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('تفعيل الأحاديث'),
-                subtitle: const Text(
-                    'يتحكم بجميع أحاديث مربع العرض، بما فيها أحاديث قبل الأذان وأذكار الصباح والمساء. الشريط السفلي يعمل في الحالتين.'),
-                value: controller.settings.hadithEnabled,
-                onChanged: (value) => controller.updateSettings(
-                  controller.settings.copyWith(hadithEnabled: value),
-                ),
-              ),
-              if (supportsAdhanAlerts) ...[
-                _section('تنبيهات الأذان'),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('تفعيل صوت الأذان'),
-                  subtitle: Text(
-                    kIsWeb
-                        ? 'صوت الأذان أثناء فتح التطبيق ونشاطه فقط، بعد السماح بالصوت. لا يُضمن عند قفل الشاشة أو إغلاق التطبيق. التفعيل يشغّل التسجيل للتجربة؛ أبقِ صوت الجهاز مسموعًا.'
-                        : 'يشغّل التسجيل المرفق كاملًا عند الصلاة المختارة، حتى مع قفل الشاشة. يحتاج إذن التنبيهات الدقيقة.',
-                  ),
-                  value: controller.settings.adhanEnabled,
-                  onChanged: _savingAdhanSettings ? null : _setAdhanEnabled,
-                ),
-                if (controller.settings.adhanEnabled) ...[
-                  if (kIsWeb) ...[
-                    ValueListenableBuilder<String?>(
-                      valueListenable: controller.webAdhanStatus,
-                      builder: (context, status, _) => Text(
-                        status ?? 'الصوت متاح فقط أثناء فتح التطبيق.',
-                        style: const TextStyle(color: _forest),
-                      ),
-                    ),
-                    Wrap(
-                      spacing: 12,
-                      children: [
-                        OutlinedButton.icon(
-                          icon: const Icon(Icons.play_arrow),
-                          label: const Text('تجربة الصوت وتفعيله لهذه الجلسة'),
-                          onPressed: () async {
-                            try {
-                              await controller.previewWebAdhan();
-                            } catch (_) {
-                              if (mounted) {
-                                _message(
-                                    'تعذر تشغيل الأذان؛ راجع رسالة حالة الصوت.',
-                                    error: true);
-                              }
-                            }
-                          },
-                        ),
-                        TextButton.icon(
-                          icon: const Icon(Icons.stop),
-                          label: const Text('إيقاف الصوت الآن'),
-                          onPressed: controller.stopWebAdhan,
-                        ),
-                      ],
-                    ),
-                  ],
-                  if (controller.adhanAlarmError != null)
-                    _WarningPanel(message: controller.adhanAlarmError!),
-                  for (final slot in adhanPrayerSlots)
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(slot.label),
-                      subtitle: const Text('اضغط رمز السماعة للتفعيل أو الكتم'),
-                      trailing: IconButton(
-                        tooltip:
-                            (controller.settings.adhanPrayerEnabled[slot.id] ??
-                                    true)
-                                ? 'كتم صوت ${slot.label}'
-                                : 'تفعيل صوت ${slot.label}',
-                        onPressed: _savingAdhanSettings
-                            ? null
-                            : () => _togglePrayerAdhan(slot.id),
-                        icon: Icon(
-                          (controller.settings.adhanPrayerEnabled[slot.id] ??
-                                  true)
-                              ? Icons.volume_up_outlined
-                              : Icons.volume_off_outlined,
-                          color: (controller
-                                      .settings.adhanPrayerEnabled[slot.id] ??
-                                  true)
-                              ? _forest
-                              : Colors.grey,
-                        ),
-                      ),
-                    ),
-                ],
+            ),
+          ),
+          KeyedSubtree(
+            key: const ValueKey('settings-section:رسائل النظام'),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (controller.storageError != null)
+                  _WarningPanel(message: controller.storageError!),
+                if (controller.lastActionError != null)
+                  _WarningPanel(message: controller.lastActionError!),
               ],
-              if (!kIsWeb &&
-                  defaultTargetPlatform == TargetPlatform.android &&
-                  controller.settings.prayerSummaryPermissionRequested &&
-                  controller.prayerSummaryError != null)
-                _WarningPanel(message: controller.prayerSummaryError!),
-              _section('الشريط السفلي'),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('تفعيل الشريط السفلي'),
-                subtitle: const Text(
-                    'عند التفعيل يظهر الشريط متحركًا، وعند الإيقاف يختفي تمامًا.'),
-                value: controller.settings.tickerScrollingEnabled,
-                onChanged: (value) => controller.updateSettings(
-                  controller.settings.copyWith(tickerScrollingEnabled: value),
-                ),
+            ),
+          ),
+          _section('عرض الأحاديث'),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('تفعيل الأحاديث'),
+            subtitle: const Text(
+                'يتحكم بجميع أحاديث مربع العرض، بما فيها أحاديث قبل الأذان وأذكار الصباح والمساء. الشريط السفلي يعمل في الحالتين.'),
+            value: controller.settings.hadithEnabled,
+            onChanged: (value) => controller.updateSettings(
+              controller.settings.copyWith(hadithEnabled: value),
+            ),
+          ),
+          if (supportsAdhanAlerts) ...[
+            _section('تنبيهات الأذان'),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('تفعيل صوت الأذان'),
+              subtitle: Text(
+                kIsWeb
+                    ? 'صوت الأذان أثناء فتح التطبيق ونشاطه فقط، بعد السماح بالصوت. لا يُضمن عند قفل الشاشة أو إغلاق التطبيق. التفعيل يشغّل التسجيل للتجربة؛ أبقِ صوت الجهاز مسموعًا.'
+                    : 'يشغّل التسجيل المرفق كاملًا عند الصلاة المختارة، حتى مع قفل الشاشة. يحتاج إذن التنبيهات الدقيقة.',
               ),
-              if (controller.settings.tickerScrollingEnabled) ...[
+              value: controller.settings.adhanEnabled,
+              onChanged: _savingAdhanSettings ? null : _setAdhanEnabled,
+            ),
+            if (controller.settings.adhanEnabled) ...[
+              if (kIsWeb) ...[
+                ValueListenableBuilder<String?>(
+                  valueListenable: controller.webAdhanStatus,
+                  builder: (context, status, _) => Text(
+                    status ?? 'الصوت متاح فقط أثناء فتح التطبيق.',
+                    style: const TextStyle(color: _forest),
+                  ),
+                ),
+                Wrap(
+                  spacing: 12,
+                  children: [
+                    OutlinedButton.icon(
+                      icon: const Icon(Icons.play_arrow),
+                      label: const Text('تجربة الصوت وتفعيله لهذه الجلسة'),
+                      onPressed: () async {
+                        try {
+                          await controller.previewWebAdhan();
+                        } catch (_) {
+                          if (mounted) {
+                            _message(
+                                'تعذر تشغيل الأذان؛ راجع رسالة حالة الصوت.',
+                                error: true);
+                          }
+                        }
+                      },
+                    ),
+                    TextButton.icon(
+                      icon: const Icon(Icons.stop),
+                      label: const Text('إيقاف الصوت الآن'),
+                      onPressed: controller.stopWebAdhan,
+                    ),
+                  ],
+                ),
+              ],
+              if (controller.adhanAlarmError != null)
+                _WarningPanel(message: controller.adhanAlarmError!),
+              for (final slot in adhanPrayerSlots)
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('سرعة تمرير الشريط السفلي'),
-                  subtitle: const Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [Text('بطيئة'), Text('سريعة')],
-                  ),
-                  trailing: Text(controller.settings.tickerSpeed <= 28
-                      ? 'بطيئة'
-                      : controller.settings.tickerSpeed >= 60
-                          ? 'سريعة'
-                          : 'متوسطة'),
-                ),
-                Slider(
-                  min: 8,
-                  max: 80,
-                  divisions: 36,
-                  value: controller.settings.tickerSpeed,
-                  onChanged: (value) => controller.updateSettings(
-                    controller.settings.copyWith(tickerSpeed: value),
-                  ),
-                ),
-              ],
-              _section('اسم المسجد'),
-              TextField(
-                controller: _appName,
-                textInputAction: TextInputAction.next,
-                decoration: const InputDecoration(
-                  labelText: 'اسم التطبيق',
-                  helperText: 'يظهر هذا الاسم إذا لم يُكتب اسم مسجد.',
-                ),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: _mosqueName,
-                key: const ValueKey('mosque-name-line-1'),
-                textInputAction: TextInputAction.next,
-                textDirection: TextDirection.rtl,
-                decoration: const InputDecoration(
-                  labelText: 'السطر الأول',
-                  helperText: 'كل حقل اختياري؛ تظهر الأسطر المكتوبة فقط.',
-                ),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: _mosqueNameLine2,
-                key: const ValueKey('mosque-name-line-2'),
-                textInputAction: TextInputAction.next,
-                textDirection: TextDirection.rtl,
-                decoration: const InputDecoration(
-                  labelText: 'السطر الثاني',
-                ),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: _mosqueNameLine3,
-                key: const ValueKey('mosque-name-line-3'),
-                textInputAction: TextInputAction.done,
-                textDirection: TextDirection.rtl,
-                decoration: const InputDecoration(
-                  labelText: 'السطر الثالث',
-                ),
-              ),
-              const SizedBox(height: 10),
-              FilledButton.icon(
-                onPressed: _savingNames ? null : _saveNames,
-                icon: const Icon(Icons.save_outlined),
-                label: Text(_savingNames ? 'جارٍ الحفظ…' : 'حفظ الاسم'),
-              ),
-              _section('تنبيه إقامة الصلاة'),
-              SwitchListTile(
-                key: const ValueKey('iqama-notice-toggle'),
-                contentPadding: EdgeInsets.zero,
-                title: const Text('عرض شاشة تنبيه الإقامة'),
-                subtitle: const Text(
-                  'تنبيه للمصلين بعدم القيام حتى يتقدم الإمام إلى المحراب، في آخر 30 ثانية قبل الإقامة. عند الإيقاف يبقى العداد الحالي.',
-                ),
-                value: controller.settings.iqamaNoticeEnabled,
-                onChanged: (value) => controller.updateSettings(
-                  controller.settings.copyWith(iqamaNoticeEnabled: value),
-                ),
-              ),
-              _section('مواقيت الصلاة حسب المنطقة'),
-              if (kIsWeb)
-                RegionSelector(
-                  options: {
-                    for (final region in controller.regions.values)
-                      region.id: region.name,
-                  },
-                  selectedId: regionSelection,
-                  onChanged: (id) => setState(() => _regionSelectionDraft = id),
-                )
-              else
-                DropdownButtonFormField<String>(
-                  value: regionSelection,
-                  hint: const Text('اختر المنطقة'),
-                  decoration:
-                      const InputDecoration(labelText: 'المنطقة الحالية'),
-                  items: controller.regions.values
-                      .map(
-                        (region) => DropdownMenuItem(
-                          value: region.id,
-                          child: Text(region.name),
-                        ),
-                      )
-                      .toList(),
-                  onChanged: (id) {
-                    if (id != null) setState(() => _regionSelectionDraft = id);
-                  },
-                ),
-              const SizedBox(height: 8),
-              FilledButton.icon(
-                onPressed:
-                    hasPendingRegionSelection ? _saveRegionSelection : null,
-                icon: const Icon(Icons.save_outlined),
-                label: const Text('حفظ المنطقة الحالية'),
-              ),
-              if (hasPendingRegionSelection)
-                const Padding(
-                  padding: EdgeInsets.only(top: 6),
-                  child: Text(
-                    'سيتم اعتماد المنطقة المختارة بعد الضغط على حفظ.',
-                    textAlign: TextAlign.center,
+                  title: Text(slot.label),
+                  subtitle: const Text('اضغط رمز السماعة للتفعيل أو الكتم'),
+                  trailing: IconButton(
+                    tooltip: (controller.settings.adhanPrayerEnabled[slot.id] ??
+                            true)
+                        ? 'كتم صوت ${slot.label}'
+                        : 'تفعيل صوت ${slot.label}',
+                    onPressed: _savingAdhanSettings
+                        ? null
+                        : () => _togglePrayerAdhan(slot.id),
+                    icon: Icon(
+                      (controller.settings.adhanPrayerEnabled[slot.id] ?? true)
+                          ? Icons.volume_up_outlined
+                          : Icons.volume_off_outlined,
+                      color: (controller.settings.adhanPrayerEnabled[slot.id] ??
+                              true)
+                          ? _forest
+                          : Colors.grey,
+                    ),
                   ),
                 ),
-              _section('إدارة المناطق والمواقيت'),
-              const SizedBox(height: 8),
-              Row(
+            ],
+          ],
+          if (!kIsWeb &&
+              defaultTargetPlatform == TargetPlatform.android &&
+              controller.settings.prayerSummaryPermissionRequested &&
+              controller.prayerSummaryError != null)
+            _WarningPanel(message: controller.prayerSummaryError!),
+          _section('الشريط السفلي'),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('تفعيل الشريط السفلي'),
+            subtitle: const Text(
+                'عند التفعيل يظهر الشريط متحركًا، وعند الإيقاف يختفي تمامًا.'),
+            value: controller.settings.tickerScrollingEnabled,
+            onChanged: (value) => controller.updateSettings(
+              controller.settings.copyWith(tickerScrollingEnabled: value),
+            ),
+          ),
+          if (controller.settings.tickerScrollingEnabled) ...[
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('سرعة تمرير الشريط السفلي'),
+              subtitle: const Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [Text('بطيئة'), Text('سريعة')],
+              ),
+              trailing: Text(controller.settings.tickerSpeed <= 28
+                  ? 'بطيئة'
+                  : controller.settings.tickerSpeed >= 60
+                      ? 'سريعة'
+                      : 'متوسطة'),
+            ),
+            Slider(
+              min: 8,
+              max: 80,
+              divisions: 36,
+              value: controller.settings.tickerSpeed,
+              onChanged: (value) => controller.updateSettings(
+                controller.settings.copyWith(tickerSpeed: value),
+              ),
+            ),
+          ],
+          _section('اسم المسجد'),
+          TextField(
+            controller: _appName,
+            textInputAction: TextInputAction.next,
+            decoration: const InputDecoration(
+              labelText: 'اسم التطبيق',
+              helperText: 'يظهر هذا الاسم إذا لم يُكتب اسم مسجد.',
+            ),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _mosqueName,
+            key: const ValueKey('mosque-name-line-1'),
+            textInputAction: TextInputAction.next,
+            textDirection: TextDirection.rtl,
+            decoration: const InputDecoration(
+              labelText: 'السطر الأول',
+              helperText: 'كل حقل اختياري؛ تظهر الأسطر المكتوبة فقط.',
+            ),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _mosqueNameLine2,
+            key: const ValueKey('mosque-name-line-2'),
+            textInputAction: TextInputAction.next,
+            textDirection: TextDirection.rtl,
+            decoration: const InputDecoration(
+              labelText: 'السطر الثاني',
+            ),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _mosqueNameLine3,
+            key: const ValueKey('mosque-name-line-3'),
+            textInputAction: TextInputAction.done,
+            textDirection: TextDirection.rtl,
+            decoration: const InputDecoration(
+              labelText: 'السطر الثالث',
+            ),
+          ),
+          const SizedBox(height: 10),
+          FilledButton.icon(
+            onPressed: _savingNames ? null : _saveNames,
+            icon: const Icon(Icons.save_outlined),
+            label: Text(_savingNames ? 'جارٍ الحفظ…' : 'حفظ الاسم'),
+          ),
+          _section('أذكار الصباح والمساء'),
+          SwitchListTile(
+            key: const ValueKey('daily-adhkar-images-toggle'),
+            contentPadding: EdgeInsets.zero,
+            title: const Text('عرض صور أذكار الصباح والمساء'),
+            subtitle: const Text(
+              'بعد أذكار صلاة الفجر تظهر صورة الصباح، وبعد أذكار صلاة العصر تظهر صورة المساء، لمدة 30 دقيقة لكل صورة.',
+            ),
+            value: controller.settings.dailyAdhkarImagesEnabled,
+            onChanged: (value) => controller.updateSettings(
+              controller.settings.copyWith(dailyAdhkarImagesEnabled: value),
+            ),
+          ),
+          _section('تنبيه إقامة الصلاة'),
+          SwitchListTile(
+            key: const ValueKey('iqama-notice-toggle'),
+            contentPadding: EdgeInsets.zero,
+            title: const Text('عرض شاشة تنبيه الإقامة'),
+            subtitle: const Text(
+              'تنبيه للمصلين بعدم القيام حتى يتقدم الإمام إلى المحراب، في آخر 30 ثانية قبل الإقامة. عند الإيقاف يبقى العداد الحالي.',
+            ),
+            value: controller.settings.iqamaNoticeEnabled,
+            onChanged: (value) => controller.updateSettings(
+              controller.settings.copyWith(iqamaNoticeEnabled: value),
+            ),
+          ),
+          _section('مواقيت الصلاة حسب المنطقة'),
+          if (kIsWeb)
+            RegionSelector(
+              options: {
+                for (final region in controller.regions.values)
+                  region.id: region.name,
+              },
+              selectedId: regionSelection,
+              onChanged: (id) => setState(() => _regionSelectionDraft = id),
+            )
+          else
+            DropdownButtonFormField<String>(
+              value: regionSelection,
+              hint: const Text('اختر المنطقة'),
+              decoration: const InputDecoration(labelText: 'المنطقة الحالية'),
+              items: controller.regions.values
+                  .map(
+                    (region) => DropdownMenuItem(
+                      value: region.id,
+                      child: Text(region.name),
+                    ),
+                  )
+                  .toList(),
+              onChanged: (id) {
+                if (id != null) setState(() => _regionSelectionDraft = id);
+              },
+            ),
+          const SizedBox(height: 8),
+          FilledButton.icon(
+            onPressed: hasPendingRegionSelection ? _saveRegionSelection : null,
+            icon: const Icon(Icons.save_outlined),
+            label: const Text('حفظ المنطقة الحالية'),
+          ),
+          if (hasPendingRegionSelection)
+            const Padding(
+              padding: EdgeInsets.only(top: 6),
+              child: Text(
+                'سيتم اعتماد المنطقة المختارة بعد الضغط على حفظ.',
+                textAlign: TextAlign.center,
+              ),
+            ),
+          _section('إدارة المناطق والمواقيت'),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: hasPendingRegionSelection ||
+                          controller.selectedRegion == null
+                      ? null
+                      : _renameRegion,
+                  icon: const Icon(Icons.edit_outlined),
+                  label: const Text('تغيير الاسم'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: hasPendingRegionSelection ||
+                          controller.selectedRegion == null
+                      ? null
+                      : _deleteRegion,
+                  icon: const Icon(Icons.delete_outline),
+                  label: const Text('حذف المنطقة'),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _regionName,
+                  decoration: const InputDecoration(
+                    labelText: 'اسم منطقة جديدة',
+                  ),
+                  onSubmitted: (_) => _addRegion(),
+                ),
+              ),
+              const SizedBox(width: 8),
+              IconButton.filled(
+                onPressed: _addRegion,
+                tooltip: 'إضافة منطقة',
+                icon: const Icon(Icons.add),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: _importFile,
+            icon: const Icon(Icons.file_open_outlined),
+            label: const Text('استيراد مواقيت أو نسخة JSON'),
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: _exportBackup,
+            icon: const Icon(Icons.file_upload_outlined),
+            label: const Text('تصدير نسخة احتياطية كاملة'),
+          ),
+          const SizedBox(height: 12),
+          Card(
+            color: _settingsCream,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: hasPendingRegionSelection ||
-                              controller.selectedRegion == null
-                          ? null
-                          : _renameRegion,
-                      icon: const Icon(Icons.edit_outlined),
-                      label: const Text('تغيير الاسم'),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: hasPendingRegionSelection ||
-                              controller.selectedRegion == null
-                          ? null
-                          : _deleteRegion,
-                      icon: const Icon(Icons.delete_outline),
-                      label: const Text('حذف المنطقة'),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _regionName,
-                      decoration: const InputDecoration(
-                        labelText: 'اسم منطقة جديدة',
-                      ),
-                      onSubmitted: (_) => _addRegion(),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  IconButton.filled(
-                    onPressed: _addRegion,
-                    tooltip: 'إضافة منطقة',
-                    icon: const Icon(Icons.add),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              OutlinedButton.icon(
-                onPressed: _importFile,
-                icon: const Icon(Icons.file_open_outlined),
-                label: const Text('استيراد مواقيت أو نسخة JSON'),
-              ),
-              const SizedBox(height: 8),
-              OutlinedButton.icon(
-                onPressed: _exportBackup,
-                icon: const Icon(Icons.file_upload_outlined),
-                label: const Text('تصدير نسخة احتياطية كاملة'),
-              ),
-              const SizedBox(height: 12),
-              Card(
-                color: _settingsCream,
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                  Row(
                     children: [
-                      Row(
-                        children: [
-                          const Icon(
-                            Icons.calendar_month_outlined,
-                            color: _forest,
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              'تعديل يوم في ${controller.selectedRegion?.name ?? ''}',
-                            ),
-                          ),
-                        ],
+                      const Icon(
+                        Icons.calendar_month_outlined,
+                        color: _forest,
                       ),
-                      const SizedBox(height: 8),
-                      OutlinedButton.icon(
-                        onPressed: () async {
-                          final picked = await showDatePicker(
-                            context: context,
-                            initialDate: _editDate,
-                            firstDate: DateTime(2000),
-                            lastDate: DateTime(2100),
-                          );
-                          if (picked != null) {
-                            setState(() => _editDate = picked);
-                          }
-                        },
-                        icon: const Icon(Icons.event_outlined),
-                        label: Text('التاريخ: ${dateKey(_editDate)}'),
-                      ),
-                      FilledButton.tonalIcon(
-                        onPressed:
-                            hasPendingRegionSelection ? null : _editPrayerTimes,
-                        icon: const Icon(Icons.edit_calendar_outlined),
-                        label: Text(
-                          controller.selectedRegion?.timesFor(_editDate) == null
-                              ? 'إدخال مواقيت هذا اليوم'
-                              : 'تعديل مواقيت هذا اليوم',
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'تعديل يوم في ${controller.selectedRegion?.name ?? ''}',
                         ),
                       ),
                     ],
                   ),
-                ),
-              ),
-              _section('الوقت المتبقي لإقامة الصلاة'),
-              ..._durationRows(_iqamaFields),
-              FilledButton.icon(
-                onPressed: _savingDurations ? null : _saveIqamaDurations,
-                icon: const Icon(Icons.save_outlined),
-                label: Text(
-                  _savingDurations ? 'جارٍ الحفظ…' : 'حفظ مدد الإقامة',
-                ),
-              ),
-              _section('وقت الصلاة'),
-              ..._durationRows(_prayerDurationFields),
-              FilledButton.icon(
-                onPressed: _savingPrayerTimes ? null : _savePrayerDurations,
-                icon: const Icon(Icons.save_outlined),
-                label: Text(
-                  _savingPrayerTimes ? 'جارٍ الحفظ…' : 'حفظ مدد الصلاة',
-                ),
-              ),
-              _section('أذكار بعد الصلاة وخطبة الجمعة'),
-              _minutesField(
-                _postPrayerDhikrField,
-                label: 'مدة عرض أذكار الصلاة',
-              ),
-              const SizedBox(height: 10),
-              _minutesField(_fridayKhutbahField, label: 'مدة خطبة الجمعة'),
-              const SizedBox(height: 10),
-              FilledButton.icon(
-                onPressed: _savingPostPrayer ? null : _savePostPrayerDurations,
-                icon: const Icon(Icons.save_outlined),
-                label: Text(
-                  _savingPostPrayer ? 'جارٍ الحفظ…' : 'حفظ مدد الأذكار والخطبة',
-                ),
-              ),
-              _section('صلاة التراويح والقيام في رمضان'),
-              const Text(
-                'تُفعّل هذه الشاشات في رمضان فقط. تضبط الإدارة وقت القيام بحيث لا يتعارض مع الأذان أو الإقامة.',
-              ),
-              SwitchListTile(
-                key: const ValueKey('ramadan-taraweeh-toggle'),
-                contentPadding: EdgeInsets.zero,
-                title: const Text('تفعيل شاشة صلاة التراويح'),
-                value: _ramadanTaraweehEnabled,
-                onChanged: _savingRamadanPrayers
-                    ? null
-                    : (value) =>
-                        setState(() => _ramadanTaraweehEnabled = value),
-              ),
-              if (_ramadanTaraweehEnabled)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: TextField(
-                    key: const ValueKey('ramadan-taraweeh-duration'),
-                    controller: _ramadanTaraweehMinutesField,
-                    textDirection: TextDirection.ltr,
-                    keyboardType: TextInputType.number,
-                    maxLength: 3,
-                    decoration: const InputDecoration(
-                      labelText: 'مدة شاشة التراويح بالدقائق',
-                      helperText: 'المدة الافتراضية 35 دقيقة',
-                      counterText: '',
-                    ),
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    onPressed: () async {
+                      final picked = await showDatePicker(
+                        context: context,
+                        initialDate: _editDate,
+                        firstDate: DateTime(2000),
+                        lastDate: DateTime(2100),
+                      );
+                      if (picked != null) {
+                        setState(() => _editDate = picked);
+                      }
+                    },
+                    icon: const Icon(Icons.event_outlined),
+                    label: Text('التاريخ: ${dateKey(_editDate)}'),
                   ),
-                ),
-              SwitchListTile(
-                key: const ValueKey('ramadan-qiyam-toggle'),
-                contentPadding: EdgeInsets.zero,
-                title: const Text('تفعيل شاشة صلاة القيام'),
-                subtitle: const Text('تعمل في العشر الأواخر فقط'),
-                value: _ramadanQiyamEnabled,
-                onChanged: _savingRamadanPrayers
-                    ? null
-                    : (value) => setState(() => _ramadanQiyamEnabled = value),
-              ),
-              if (_ramadanQiyamEnabled)
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    OutlinedButton.icon(
-                      key: const ValueKey('ramadan-qiyam-start'),
-                      onPressed: _savingRamadanPrayers
-                          ? null
-                          : () => _chooseQiyamTime(start: true),
-                      icon: const Icon(Icons.play_arrow),
-                      label: Text(
-                        'تبدأ ${_ramadanTimeLabel(_ramadanQiyamStart)}',
-                      ),
-                    ),
-                    OutlinedButton.icon(
-                      key: const ValueKey('ramadan-qiyam-end'),
-                      onPressed: _savingRamadanPrayers
-                          ? null
-                          : () => _chooseQiyamTime(start: false),
-                      icon: const Icon(Icons.stop),
-                      label: Text(
-                        'تنتهي ${_ramadanTimeLabel(_ramadanQiyamEnd)}',
-                      ),
-                    ),
-                  ],
-                ),
-              FilledButton.icon(
-                key: const ValueKey('save-ramadan-prayer-settings'),
-                onPressed:
-                    _savingRamadanPrayers ? null : _saveRamadanPrayerSettings,
-                icon: const Icon(Icons.save_outlined),
-                label: Text(
-                  _savingRamadanPrayers
-                      ? 'جارٍ الحفظ…'
-                      : 'حفظ إعدادات التراويح والقيام',
-                ),
-              ),
-              _section('تعديل التاريخ الهجري يدويًا'),
-              const Text(
-                'اختر اليوم والشهر الصحيحين. سيستمر التاريخ من هذا التصحيح في الأيام التالية.',
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                    child: DropdownButtonFormField<int>(
-                      value: _hijriDay,
-                      decoration: const InputDecoration(labelText: 'اليوم'),
-                      items: [
-                        for (var day = 1; day <= 30; day++)
-                          DropdownMenuItem(value: day, child: Text('$day')),
-                      ],
-                      onChanged: (value) {
-                        if (value != null) setState(() => _hijriDay = value);
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    flex: 2,
-                    child: DropdownButtonFormField<int>(
-                      value: _hijriMonth,
-                      decoration: const InputDecoration(labelText: 'الشهر'),
-                      items: [
-                        for (var month = 1; month <= 12; month++)
-                          DropdownMenuItem(
-                            value: month,
-                            child: Text(hijriMonthNames[month - 1]),
-                          ),
-                      ],
-                      onChanged: (value) {
-                        if (value != null) {
-                          setState(() => _hijriMonth = value);
-                        }
-                      },
+                  FilledButton.tonalIcon(
+                    onPressed:
+                        hasPendingRegionSelection ? null : _editPrayerTimes,
+                    icon: const Icon(Icons.edit_calendar_outlined),
+                    label: Text(
+                      controller.selectedRegion?.timesFor(_editDate) == null
+                          ? 'إدخال مواقيت هذا اليوم'
+                          : 'تعديل مواقيت هذا اليوم',
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                    child: FilledButton.icon(
-                      onPressed: _savingHijriDate ? null : _saveHijriManualDate,
-                      icon: const Icon(Icons.save_outlined),
-                      label: Text(
-                        _savingHijriDate ? 'جارٍ الحفظ…' : 'حفظ التاريخ',
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: _resetHijriManualDate,
-                      child: const Text('الحساب التلقائي'),
-                    ),
-                  ),
-                ],
-              ),
-              _section('تصحيح الوقت بالثواني'),
-              ClockCorrectionControls(controller: controller),
-              _section('شهر رمضان المبارك'),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.nightlight_round, color: _forest),
-                title: const Text('إمساكية شهر رمضان'),
-                subtitle: Text(controller.currentRamadanPlan?.custom == true
-                    ? 'إمساكية خاصة لهذه السنة فقط؛ تُحذف عند انتهاء رمضان.'
-                    : 'اختيار مواقيت المنطقة أو إدخال إمساكية خاصة خلال رمضان.'),
-                trailing: const Icon(Icons.chevron_left),
-                onTap: () async {
-                  await Navigator.of(context).push<bool>(MaterialPageRoute(
-                      builder: (_) => RamadanScreen(
-                          controller: controller,
-                          greeting: controller.currentRamadanPlan == null)));
-                  if (mounted) setState(() {});
-                },
-              ),
-              _section('ألوان الخط والتاريخ'),
-              SwitchListTile(
-                key: const ValueKey('dashboard-line-color-toggle'),
-                contentPadding: EdgeInsets.zero,
-                title: const Text('ألوان الخط'),
-                subtitle: const Text(
-                  'اختر لونًا ثم عاينه أو احفظه للواجهة الرئيسية.',
+            ),
+          ),
+          _section('الوقت المتبقي لإقامة الصلاة'),
+          ..._durationRows(_iqamaFields),
+          FilledButton.icon(
+            onPressed: _savingDurations ? null : _saveIqamaDurations,
+            icon: const Icon(Icons.save_outlined),
+            label: Text(
+              _savingDurations ? 'جارٍ الحفظ…' : 'حفظ مدد الإقامة',
+            ),
+          ),
+          _section('وقت الصلاة'),
+          ..._durationRows(_prayerDurationFields),
+          FilledButton.icon(
+            onPressed: _savingPrayerTimes ? null : _savePrayerDurations,
+            icon: const Icon(Icons.save_outlined),
+            label: Text(
+              _savingPrayerTimes ? 'جارٍ الحفظ…' : 'حفظ مدد الصلاة',
+            ),
+          ),
+          _section('أذكار بعد الصلاة وخطبة الجمعة'),
+          _minutesField(
+            _postPrayerDhikrField,
+            label: 'مدة عرض أذكار الصلاة',
+          ),
+          const SizedBox(height: 10),
+          _minutesField(_fridayKhutbahField, label: 'مدة خطبة الجمعة'),
+          const SizedBox(height: 10),
+          FilledButton.icon(
+            onPressed: _savingPostPrayer ? null : _savePostPrayerDurations,
+            icon: const Icon(Icons.save_outlined),
+            label: Text(
+              _savingPostPrayer ? 'جارٍ الحفظ…' : 'حفظ مدد الأذكار والخطبة',
+            ),
+          ),
+          _section('صلاة التراويح والقيام في رمضان'),
+          const Text(
+            'تُفعّل هذه الشاشات في رمضان فقط. تضبط الإدارة وقت القيام بحيث لا يتعارض مع الأذان أو الإقامة.',
+          ),
+          SwitchListTile(
+            key: const ValueKey('ramadan-taraweeh-toggle'),
+            contentPadding: EdgeInsets.zero,
+            title: const Text('تفعيل شاشة صلاة التراويح'),
+            value: _ramadanTaraweehEnabled,
+            onChanged: _savingRamadanPrayers
+                ? null
+                : (value) => setState(() => _ramadanTaraweehEnabled = value),
+          ),
+          if (_ramadanTaraweehEnabled)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: TextField(
+                key: const ValueKey('ramadan-taraweeh-duration'),
+                controller: _ramadanTaraweehMinutesField,
+                textDirection: TextDirection.ltr,
+                keyboardType: TextInputType.number,
+                maxLength: 3,
+                decoration: const InputDecoration(
+                  labelText: 'مدة شاشة التراويح بالدقائق',
+                  helperText: 'المدة الافتراضية 35 دقيقة',
+                  counterText: '',
                 ),
-                value: _dashboardLineColorsEnabled,
-                onChanged: _savingDashboardLineColor
-                    ? null
-                    : _setDashboardLineColorsEnabled,
               ),
-              if (_dashboardLineColorsEnabled) ...[
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  alignment: WrapAlignment.center,
-                  children: [
-                    for (final option in _dashboardLineColorOptions)
-                      Tooltip(
-                        message: option.name,
-                        child: Semantics(
-                          button: true,
-                          selected: option.value == _dashboardLineColorDraft,
-                          label: option.name,
-                          child: InkWell(
-                            key: ValueKey('line-color-swatch-${option.name}'),
-                            customBorder: const CircleBorder(),
-                            onTap: () => setState(
-                              () => _dashboardLineColorDraft = option.value,
-                            ),
-                            child: Container(
-                              width: 40,
-                              height: 40,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: Color(option.value),
-                                border: Border.all(
-                                  color:
-                                      option.value == _dashboardLineColorDraft
-                                          ? _forest
-                                          : Colors.black26,
-                                  width:
-                                      option.value == _dashboardLineColorDraft
-                                          ? 3
-                                          : 1,
-                                ),
-                              ),
-                              child: option.value == _dashboardLineColorDraft
-                                  ? Icon(
-                                      Icons.check,
-                                      size: 21,
-                                      color: option.value == 0xFFFFFFFF
-                                          ? _forest
-                                          : Colors.black87,
-                                    )
-                                  : null,
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
+            ),
+          SwitchListTile(
+            key: const ValueKey('ramadan-qiyam-toggle'),
+            contentPadding: EdgeInsets.zero,
+            title: const Text('تفعيل شاشة صلاة القيام'),
+            subtitle: const Text('تعمل في العشر الأواخر فقط'),
+            value: _ramadanQiyamEnabled,
+            onChanged: _savingRamadanPrayers
+                ? null
+                : (value) => setState(() => _ramadanQiyamEnabled = value),
+          ),
+          if (_ramadanQiyamEnabled)
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                OutlinedButton.icon(
+                  key: const ValueKey('ramadan-qiyam-start'),
+                  onPressed: _savingRamadanPrayers
+                      ? null
+                      : () => _chooseQiyamTime(start: true),
+                  icon: const Icon(Icons.play_arrow),
+                  label: Text(
+                    'تبدأ ${_ramadanTimeLabel(_ramadanQiyamStart)}',
+                  ),
                 ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        key: const ValueKey('dashboard-line-color-preview'),
-                        onPressed: _savingDashboardLineColor
-                            ? null
-                            : _previewDashboardLineColor,
-                        icon: const Icon(Icons.visibility_outlined),
-                        label: const Text('معاينة'),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: FilledButton.icon(
-                        key: const ValueKey('dashboard-line-color-save'),
-                        onPressed: _savingDashboardLineColor
-                            ? null
-                            : _saveDashboardLineColor,
-                        icon: const Icon(Icons.save_outlined),
-                        label: Text(
-                          _savingDashboardLineColor ? 'جارٍ الحفظ…' : 'حفظ',
-                        ),
-                      ),
-                    ),
-                  ],
+                OutlinedButton.icon(
+                  key: const ValueKey('ramadan-qiyam-end'),
+                  onPressed: _savingRamadanPrayers
+                      ? null
+                      : () => _chooseQiyamTime(start: false),
+                  icon: const Icon(Icons.stop),
+                  label: Text(
+                    'تنتهي ${_ramadanTimeLabel(_ramadanQiyamEnd)}',
+                  ),
                 ),
               ],
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('إظهار التاريخ الهجري'),
-                value: controller.settings.showHijriDate,
-                onChanged: (value) => controller.updateSettings(
-                  controller.settings.copyWith(showHijriDate: value),
-                ),
-              ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('استخدام خط النظام بدل Amiri'),
-                value: controller.settings.systemFont,
-                onChanged: (value) => controller.updateSettings(
-                  controller.settings.copyWith(systemFont: value),
-                ),
-              ),
-              _section('حجم خط اسم المسجد والساعة'),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('التحكم بحجم الخط'),
-                subtitle: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                        'اسم المسجد فقط — الدرجة ${DashboardFontLevels.nameLevel(controller.settings.fontScale)} من 10'),
-                    Slider(
-                      key: const ValueKey('mosque-font-level'),
-                      min: 1,
-                      max: 10,
-                      divisions: 9,
-                      label:
-                          '${DashboardFontLevels.nameLevel(controller.settings.fontScale)}',
-                      value: DashboardFontLevels.nameLevel(
-                              controller.settings.fontScale)
-                          .toDouble(),
-                      onChanged: (value) => controller.updateSettings(
-                        controller.settings.copyWith(
-                            fontScale:
-                                DashboardFontLevels.nameScale(value.round())),
-                      ),
-                    ),
+            ),
+          FilledButton.icon(
+            key: const ValueKey('save-ramadan-prayer-settings'),
+            onPressed:
+                _savingRamadanPrayers ? null : _saveRamadanPrayerSettings,
+            icon: const Icon(Icons.save_outlined),
+            label: Text(
+              _savingRamadanPrayers
+                  ? 'جارٍ الحفظ…'
+                  : 'حفظ إعدادات التراويح والقيام',
+            ),
+          ),
+          _section('تعديل التاريخ الهجري يدويًا'),
+          const Text(
+            'اختر اليوم والشهر الصحيحين. سيستمر التاريخ من هذا التصحيح في الأيام التالية.',
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: DropdownButtonFormField<int>(
+                  value: _hijriDay,
+                  decoration: const InputDecoration(labelText: 'اليوم'),
+                  items: [
+                    for (var day = 1; day <= 30; day++)
+                      DropdownMenuItem(value: day, child: Text('$day')),
                   ],
+                  onChanged: (value) {
+                    if (value != null) setState(() => _hijriDay = value);
+                  },
                 ),
               ),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('التحكم في حجم خط الساعة'),
-                subtitle: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                        'اليوم والتقويمين فقط — الدرجة ${DashboardFontLevels.clockLevel(controller.settings.clockScale)} من 10'),
-                    Slider(
-                      key: const ValueKey('clock-font-level'),
-                      min: 1,
-                      max: 10,
-                      divisions: 9,
-                      label:
-                          '${DashboardFontLevels.clockLevel(controller.settings.clockScale)}',
-                      value: DashboardFontLevels.clockLevel(
-                              controller.settings.clockScale)
-                          .toDouble(),
-                      onChanged: (value) => controller.updateSettings(
-                        controller.settings.copyWith(
-                            clockScale:
-                                DashboardFontLevels.clockScale(value.round())),
+              const SizedBox(width: 10),
+              Expanded(
+                flex: 2,
+                child: DropdownButtonFormField<int>(
+                  value: _hijriMonth,
+                  decoration: const InputDecoration(labelText: 'الشهر'),
+                  items: [
+                    for (var month = 1; month <= 12; month++)
+                      DropdownMenuItem(
+                        value: month,
+                        child: Text(hijriMonthNames[month - 1]),
                       ),
-                    ),
                   ],
+                  onChanged: (value) {
+                    if (value != null) {
+                      setState(() => _hijriMonth = value);
+                    }
+                  },
                 ),
               ),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('حجم الساعة'),
-                subtitle: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'أرقام الساعة فقط — الدرجة ${controller.settings.mainClockLevel} من 10',
-                    ),
-                    Slider(
-                      key: const ValueKey('main-clock-font-level'),
-                      min: 1,
-                      max: 10,
-                      divisions: 9,
-                      label: '${controller.settings.mainClockLevel}',
-                      value: controller.settings.mainClockLevel.toDouble(),
-                      onChanged: (value) => controller.updateSettings(
-                        controller.settings.copyWith(
-                          mainClockLevel: value.round(),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: _savingHijriDate ? null : _saveHijriManualDate,
+                  icon: const Icon(Icons.save_outlined),
+                  label: Text(
+                    _savingHijriDate ? 'جارٍ الحفظ…' : 'حفظ التاريخ',
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: _resetHijriManualDate,
+                  child: const Text('الحساب التلقائي'),
+                ),
+              ),
+            ],
+          ),
+          _section('تصحيح الوقت بالثواني'),
+          ClockCorrectionControls(controller: controller),
+          _section('شهر رمضان المبارك'),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.nightlight_round, color: _forest),
+            title: const Text('إمساكية شهر رمضان'),
+            subtitle: Text(controller.currentRamadanPlan?.custom == true
+                ? 'إمساكية خاصة لهذه السنة فقط؛ تُحذف عند انتهاء رمضان.'
+                : 'اختيار مواقيت المنطقة أو إدخال إمساكية خاصة خلال رمضان.'),
+            trailing: const Icon(Icons.chevron_left),
+            onTap: () async {
+              await Navigator.of(context).push<bool>(MaterialPageRoute(
+                  builder: (_) => RamadanScreen(
+                      controller: controller,
+                      greeting: controller.currentRamadanPlan == null)));
+              if (mounted) setState(() {});
+            },
+          ),
+          _section('ألوان الخط والتاريخ'),
+          SwitchListTile(
+            key: const ValueKey('dashboard-line-color-toggle'),
+            contentPadding: EdgeInsets.zero,
+            title: const Text('ألوان الخط'),
+            subtitle: const Text(
+              'اختر لونًا ثم عاينه أو احفظه للواجهة الرئيسية.',
+            ),
+            value: _dashboardLineColorsEnabled,
+            onChanged: _savingDashboardLineColor
+                ? null
+                : _setDashboardLineColorsEnabled,
+          ),
+          if (_dashboardLineColorsEnabled) ...[
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              alignment: WrapAlignment.center,
+              children: [
+                for (final option in _dashboardLineColorOptions)
+                  Tooltip(
+                    message: option.name,
+                    child: Semantics(
+                      button: true,
+                      selected: option.value == _dashboardLineColorDraft,
+                      label: option.name,
+                      child: InkWell(
+                        key: ValueKey('line-color-swatch-${option.name}'),
+                        customBorder: const CircleBorder(),
+                        onTap: () => setState(
+                          () => _dashboardLineColorDraft = option.value,
+                        ),
+                        child: Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Color(option.value),
+                            border: Border.all(
+                              color: option.value == _dashboardLineColorDraft
+                                  ? _forest
+                                  : Colors.black26,
+                              width: option.value == _dashboardLineColorDraft
+                                  ? 3
+                                  : 1,
+                            ),
+                          ),
+                          child: option.value == _dashboardLineColorDraft
+                              ? Icon(
+                                  Icons.check,
+                                  size: 21,
+                                  color: option.value == 0xFFFFFFFF
+                                      ? _forest
+                                      : Colors.black87,
+                                )
+                              : null,
                         ),
                       ),
                     ),
-                    const Text(
-                      'المستوى 10 يجعل الساعة أكبر بثلاث مرات من أسماء الصلوات.',
-                    ),
-                  ],
-                ),
-              ),
-              _section('بقية إعدادات الواجهة'),
-              DropdownButtonFormField<int>(
-                value: controller.settings.accentColor,
-                decoration: const InputDecoration(labelText: 'لون الواجهة'),
-                items: const [
-                  DropdownMenuItem(
-                    value: 0xFF17432E,
-                    child: Text('أخضر المسجد'),
                   ),
-                  DropdownMenuItem(value: 0xFF31546C, child: Text('أزرق هادئ')),
-                  DropdownMenuItem(value: 0xFF6A4724, child: Text('بني دافئ')),
-                ],
-                onChanged: (value) {
-                  if (value != null) {
-                    controller.updateSettings(
-                      controller.settings.copyWith(accentColor: value),
-                    );
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    key: const ValueKey('dashboard-line-color-preview'),
+                    onPressed: _savingDashboardLineColor
+                        ? null
+                        : _previewDashboardLineColor,
+                    icon: const Icon(Icons.visibility_outlined),
+                    label: const Text('معاينة'),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: FilledButton.icon(
+                    key: const ValueKey('dashboard-line-color-save'),
+                    onPressed: _savingDashboardLineColor
+                        ? null
+                        : _saveDashboardLineColor,
+                    icon: const Icon(Icons.save_outlined),
+                    label: Text(
+                      _savingDashboardLineColor ? 'جارٍ الحفظ…' : 'حفظ',
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('إظهار التاريخ الهجري'),
+            value: controller.settings.showHijriDate,
+            onChanged: (value) => controller.updateSettings(
+              controller.settings.copyWith(showHijriDate: value),
+            ),
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('استخدام خط النظام بدل Amiri'),
+            value: controller.settings.systemFont,
+            onChanged: (value) => controller.updateSettings(
+              controller.settings.copyWith(systemFont: value),
+            ),
+          ),
+          _section('حجم خط اسم المسجد والساعة'),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('التحكم بحجم الخط'),
+            subtitle: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                    'اسم المسجد فقط — الدرجة ${DashboardFontLevels.nameLevel(controller.settings.fontScale)} من 10'),
+                Slider(
+                  key: const ValueKey('mosque-font-level'),
+                  min: 1,
+                  max: 10,
+                  divisions: 9,
+                  label:
+                      '${DashboardFontLevels.nameLevel(controller.settings.fontScale)}',
+                  value: DashboardFontLevels.nameLevel(
+                          controller.settings.fontScale)
+                      .toDouble(),
+                  onChanged: (value) => controller.updateSettings(
+                    controller.settings.copyWith(
+                        fontScale:
+                            DashboardFontLevels.nameScale(value.round())),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('التحكم في حجم خط الساعة'),
+            subtitle: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                    'اليوم والتقويمين فقط — الدرجة ${DashboardFontLevels.clockLevel(controller.settings.clockScale)} من 10'),
+                Slider(
+                  key: const ValueKey('clock-font-level'),
+                  min: 1,
+                  max: 10,
+                  divisions: 9,
+                  label:
+                      '${DashboardFontLevels.clockLevel(controller.settings.clockScale)}',
+                  value: DashboardFontLevels.clockLevel(
+                          controller.settings.clockScale)
+                      .toDouble(),
+                  onChanged: (value) => controller.updateSettings(
+                    controller.settings.copyWith(
+                        clockScale:
+                            DashboardFontLevels.clockScale(value.round())),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('حجم الساعة'),
+            subtitle: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'أرقام الساعة فقط — الدرجة ${controller.settings.mainClockLevel} من 10',
+                ),
+                Slider(
+                  key: const ValueKey('main-clock-font-level'),
+                  min: 1,
+                  max: 10,
+                  divisions: 9,
+                  label: '${controller.settings.mainClockLevel}',
+                  value: controller.settings.mainClockLevel.toDouble(),
+                  onChanged: (value) => controller.updateSettings(
+                    controller.settings.copyWith(
+                      mainClockLevel: value.round(),
+                    ),
+                  ),
+                ),
+                const Text(
+                  'المستوى 10 يجعل الساعة أكبر بثلاث مرات من أسماء الصلوات.',
+                ),
+              ],
+            ),
+          ),
+          _section('بقية إعدادات الواجهة'),
+          DropdownButtonFormField<int>(
+            value: controller.settings.accentColor,
+            decoration: const InputDecoration(labelText: 'لون الواجهة'),
+            items: const [
+              DropdownMenuItem(
+                value: 0xFF17432E,
+                child: Text('أخضر المسجد'),
+              ),
+              DropdownMenuItem(value: 0xFF31546C, child: Text('أزرق هادئ')),
+              DropdownMenuItem(value: 0xFF6A4724, child: Text('بني دافئ')),
+            ],
+            onChanged: (value) {
+              if (value != null) {
+                controller.updateSettings(
+                  controller.settings.copyWith(accentColor: value),
+                );
+              }
+            },
+          ),
+          const SizedBox(height: 8),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('إبقاء الشاشة مضاءة'),
+            subtitle: const Text('مناسب للشاشة المعروضة داخل المسجد.'),
+            value: controller.settings.keepAwake,
+            onChanged: (value) => controller.updateSettings(
+              controller.settings.copyWith(keepAwake: value),
+            ),
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('ملء الشاشة وإخفاء أشرطة النظام'),
+            value: controller.settings.immersiveMode,
+            onChanged: (value) => controller.updateSettings(
+              controller.settings.copyWith(immersiveMode: value),
+            ),
+          ),
+          _timezoneNote(),
+          _section('تشغيل الجهاز والحماية'),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('محاولة فتح التطبيق عند تشغيل الجهاز'),
+            subtitle: const Text(
+              'يعتمد ذلك على إصدار Android وسياسات الشركة المصنّعة. قد يمنع النظام فتح شاشة التطبيق تلقائيًا؛ لا يمكن للتطبيق تجاوز هذا القيد.',
+            ),
+            value: controller.settings.autoStartEnabled,
+            onChanged: (value) async {
+              try {
+                await controller.setAutoStart(value);
+              } catch (_) {
+                _message(
+                  controller.lastActionError ?? 'تعذر تفعيل التشغيل التلقائي.',
+                  error: true,
+                );
+              }
+            },
+          ),
+          OutlinedButton.icon(
+            onPressed: _managePin,
+            icon: const Icon(Icons.lock_outline),
+            label: Text(
+              controller.settings.hasPin
+                  ? 'تغيير أو إزالة رمز PIN'
+                  : 'حماية الإعدادات برمز PIN (اختياري)',
+            ),
+          ),
+          _section('إعادة الضبط'),
+          OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              foregroundColor: Colors.red.shade800,
+            ),
+            onPressed: _restoreDefaults,
+            icon: const Icon(Icons.restart_alt),
+            label: const Text('إعادة الإعدادات الافتراضية'),
+          ),
+        ]);
+        final settingsGroups = _settingsGroups(orderedSettings);
+        final selectedSection = _selectedSettingsSection;
+        final sectionNames = _settingsMenuOrder(settingsGroups.keys);
+        final sectionContent =
+            selectedSection == null ? null : settingsGroups[selectedSection];
+        return PopScope(
+          canPop: selectedSection == null,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop && selectedSection != null) {
+              setState(() => _selectedSettingsSection = null);
+            }
+          },
+          child: Scaffold(
+            appBar: AppBar(
+              automaticallyImplyLeading: false,
+              leading: IconButton(
+                tooltip: selectedSection == null ? 'رجوع' : 'قائمة الإعدادات',
+                icon: const Icon(Icons.arrow_forward),
+                onPressed: () {
+                  if (selectedSection != null) {
+                    setState(() => _selectedSettingsSection = null);
+                  } else {
+                    Navigator.of(context).maybePop();
                   }
                 },
               ),
-              const SizedBox(height: 8),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('إبقاء الشاشة مضاءة'),
-                subtitle: const Text('مناسب للشاشة المعروضة داخل المسجد.'),
-                value: controller.settings.keepAwake,
-                onChanged: (value) => controller.updateSettings(
-                  controller.settings.copyWith(keepAwake: value),
-                ),
-              ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('ملء الشاشة وإخفاء أشرطة النظام'),
-                value: controller.settings.immersiveMode,
-                onChanged: (value) => controller.updateSettings(
-                  controller.settings.copyWith(immersiveMode: value),
-                ),
-              ),
-              _timezoneNote(),
-              _section('تشغيل الجهاز والحماية'),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('محاولة فتح التطبيق عند تشغيل الجهاز'),
-                subtitle: const Text(
-                  'يعتمد ذلك على إصدار Android وسياسات الشركة المصنّعة. قد يمنع النظام فتح شاشة التطبيق تلقائيًا؛ لا يمكن للتطبيق تجاوز هذا القيد.',
-                ),
-                value: controller.settings.autoStartEnabled,
-                onChanged: (value) async {
-                  try {
-                    await controller.setAutoStart(value);
-                  } catch (_) {
-                    _message(
-                      controller.lastActionError ??
-                          'تعذر تفعيل التشغيل التلقائي.',
-                      error: true,
-                    );
-                  }
-                },
-              ),
-              OutlinedButton.icon(
-                onPressed: _managePin,
-                icon: const Icon(Icons.lock_outline),
-                label: Text(
-                  controller.settings.hasPin
-                      ? 'تغيير أو إزالة رمز PIN'
-                      : 'حماية الإعدادات برمز PIN (اختياري)',
-                ),
-              ),
-              _section('إعادة الضبط'),
-              OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: Colors.red.shade800,
-                ),
-                onPressed: _restoreDefaults,
-                icon: const Icon(Icons.restart_alt),
-                label: const Text('إعادة الإعدادات الافتراضية'),
-              ),
-            ]),
+              title: Text(
+                  selectedSection ?? 'إعدادات ${controller.settings.appName}'),
+            ),
+            body: selectedSection == null
+                ? ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 36),
+                    children: [
+                      for (final title in sectionNames)
+                        ListTile(
+                          key: ValueKey('settings-menu:$title'),
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(title),
+                          trailing: const Icon(Icons.chevron_left),
+                          onTap: () {
+                            if (title == 'السمات') {
+                              Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) =>
+                                      AppearanceScreen(controller: controller),
+                                ),
+                              );
+                            } else {
+                              setState(() => _selectedSettingsSection = title);
+                            }
+                          },
+                        ),
+                    ],
+                  )
+                : ListView(
+                    key: ValueKey('settings-details:$selectedSection'),
+                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 36),
+                    children: sectionContent == null
+                        ? const []
+                        : sectionContent.first is Padding
+                            ? sectionContent.skip(1).toList()
+                            : sectionContent,
+                  ),
           ),
         );
       },
@@ -1726,8 +1790,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     const orderedTitles = [
       'مواقيت الصلاة حسب المنطقة',
-      'السمات',
       'اسم المسجد',
+      'أذكار الصباح والمساء',
+      'السمات',
       'تنبيه إقامة الصلاة',
       'تنبيهات الأذان',
       'عرض الأحاديث',
@@ -1753,6 +1818,66 @@ class _SettingsScreenState extends State<SettingsScreen> {
       for (final group in groups.values) ...group,
       ...ungrouped,
     ];
+  }
+
+  Map<String, List<Widget>> _settingsGroups(List<Widget> widgets) {
+    final groups = <String, List<Widget>>{};
+    String? currentTitle;
+    var current = <Widget>[];
+    void save() {
+      if (currentTitle != null) groups[currentTitle] = current;
+    }
+
+    for (final widget in widgets) {
+      final key = widget.key;
+      final marker =
+          key is ValueKey<String> && key.value.startsWith('settings-section:')
+              ? key.value.substring('settings-section:'.length)
+              : null;
+      if (marker == null) {
+        current.add(widget);
+        continue;
+      }
+      save();
+      currentTitle = marker;
+      current = [widget];
+    }
+    save();
+    return groups;
+  }
+
+  List<String> _settingsMenuOrder(Iterable<String> available) {
+    const orderedTitles = [
+      'مواقيت الصلاة حسب المنطقة',
+      'اسم المسجد',
+      'أذكار الصباح والمساء',
+      'السمات',
+      'تنبيه إقامة الصلاة',
+      'تنبيهات الأذان',
+      'عرض الأحاديث',
+      'الشريط السفلي',
+      'الوقت المتبقي لإقامة الصلاة',
+      'وقت الصلاة',
+      'أذكار بعد الصلاة وخطبة الجمعة',
+      'صلاة التراويح والقيام في رمضان',
+      'تعديل التاريخ الهجري يدويًا',
+      'شهر رمضان المبارك',
+      'حجم خط اسم المسجد والساعة',
+      'تصحيح الوقت بالثواني',
+      'ألوان الخط والتاريخ',
+      'بقية إعدادات الواجهة',
+      'إدارة المناطق والمواقيت',
+      'تشغيل الجهاز والحماية',
+      'إعادة الضبط',
+      'رسائل النظام',
+    ];
+    final remaining = available.toSet();
+    final ordered = <String>[
+      for (final title in orderedTitles)
+        if (remaining.remove(title)) title,
+      ...remaining,
+    ];
+    return ordered;
   }
 
   Widget _section(String title) => Padding(

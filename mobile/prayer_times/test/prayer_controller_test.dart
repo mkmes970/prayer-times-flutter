@@ -110,6 +110,54 @@ void main() {
     expect(next.prayerId, 'asr');
   });
 
+  test('optional morning and evening images follow prayer adhkar for 30 min',
+      () async {
+    final controller = _controller({
+      '2026-06-10': _times(),
+      '2026-06-11': _times(),
+    },
+        settings: const AppSettings(
+          dailyAdhkarImagesEnabled: true,
+          iqamaMinutes: {'fajrSecond': 20, 'asr': 15},
+          prayerDurationMinutes: {'fajrSecond': 10, 'asr': 8},
+          postPrayerDhikrMinutes: 8,
+        ));
+    await controller.initialize();
+    addTearDown(controller.dispose);
+
+    expect(
+      controller.activePrayerScreen(DateTime(2026, 6, 10, 5, 27))!.phase,
+      PrayerScreenPhase.postPrayerDhikr,
+    );
+    final morning =
+        controller.activePrayerScreen(DateTime(2026, 6, 10, 5, 28))!;
+    expect(morning.phase, PrayerScreenPhase.morningAdhkarImage);
+    expect(morning.endsAt, DateTime(2026, 6, 10, 5, 58));
+    expect(
+      controller.activePrayerScreen(DateTime(2026, 6, 10, 5, 58)),
+      isNull,
+    );
+
+    expect(
+      controller.activePrayerScreen(DateTime(2026, 6, 10, 16, 0))!.phase,
+      PrayerScreenPhase.postPrayerDhikr,
+    );
+    final evening =
+        controller.activePrayerScreen(DateTime(2026, 6, 10, 16, 1))!;
+    expect(evening.phase, PrayerScreenPhase.eveningAdhkarImage);
+    expect(evening.endsAt, DateTime(2026, 6, 10, 16, 31));
+
+    final disabled = _controller({
+      '2026-06-10': _times(),
+    }, settings: const AppSettings(dailyAdhkarImagesEnabled: false));
+    await disabled.initialize();
+    addTearDown(disabled.dispose);
+    expect(
+      disabled.activePrayerScreen(DateTime(2026, 6, 10, 5, 28))?.phase,
+      isNot(PrayerScreenPhase.morningAdhkarImage),
+    );
+  });
+
   test('dashboard line-color preview is temporary, persists, and resets',
       () async {
     final controller = _controller({'2026-06-10': _times()});

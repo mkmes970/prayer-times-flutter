@@ -4,6 +4,7 @@ import 'package:prayer_times/models/app_data.dart';
 import 'package:prayer_times/services/bundled_schedules.dart';
 import 'package:prayer_times/services/local_repository.dart';
 import 'package:prayer_times/state/prayer_controller.dart';
+import 'package:prayer_times/ui/appearance_screen.dart';
 import 'package:prayer_times/ui/settings_screen.dart';
 
 class _MemoryRepository extends LocalRepository {
@@ -21,7 +22,7 @@ class _MemoryRepository extends LocalRepository {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('settings sections follow the requested order and list region',
+  testWidgets('settings open as ordered sections and return to the menu',
       (tester) async {
     final regions = (await tester.runAsync(loadBundledSchedules))!;
     final repository = _MemoryRepository(
@@ -34,56 +35,65 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(home: SettingsScreen(controller: controller)),
     );
+    final menu = [
+      'مواقيت الصلاة حسب المنطقة',
+      'اسم المسجد',
+      'أذكار الصباح والمساء',
+      'السمات',
+    ];
+    for (final title in menu) {
+      expect(find.byKey(ValueKey('settings-menu:$title')), findsOneWidget);
+    }
     final list = tester.widget<ListView>(find.byType(ListView).first);
     final children =
         (list.childrenDelegate as SliverChildListDelegate).children;
-    final markers = <String>[];
-    for (final child in children) {
-      final key = child.key;
-      if (key is ValueKey<String> &&
-          key.value.startsWith('settings-section:')) {
-        markers.add(key.value.substring('settings-section:'.length));
-      }
-    }
-    expect(markers.take(14), [
-      'مواقيت الصلاة حسب المنطقة',
-      'السمات',
-      'اسم المسجد',
-      'تنبيه إقامة الصلاة',
-      'تنبيهات الأذان',
-      'عرض الأحاديث',
-      'الشريط السفلي',
-      'الوقت المتبقي لإقامة الصلاة',
-      'وقت الصلاة',
-      'أذكار بعد الصلاة وخطبة الجمعة',
-      'صلاة التراويح والقيام في رمضان',
-      'تعديل التاريخ الهجري يدويًا',
-      'شهر رمضان المبارك',
-      'حجم خط اسم المسجد والساعة',
-    ]);
     expect(
-      markers.indexOf('تنبيه إقامة الصلاة'),
-      greaterThan(markers.indexOf('اسم المسجد')),
+      children
+          .take(4)
+          .map((child) => (child as ListTile).title as Text)
+          .map((text) => text.data),
+      menu,
     );
-    expect(
-      markers.indexOf('تنبيه إقامة الصلاة'),
-      lessThan(markers.indexOf('تنبيهات الأذان')),
-    );
+
+    await tester.tap(find.byKey(ValueKey('settings-menu:${menu[0]}')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(ValueKey('settings-details:${menu[0]}')), findsOneWidget);
+    expect(find.text('حفظ المنطقة الحالية'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byKey(ValueKey('settings-menu:${menu[0]}')), findsOneWidget);
+
+    await tester.tap(find.byKey(ValueKey('settings-menu:${menu[2]}')));
+    await tester.pumpAndSettle();
+    final dailyToggle =
+        find.byKey(const ValueKey('daily-adhkar-images-toggle'));
+    expect(tester.widget<SwitchListTile>(dailyToggle).value, isFalse);
+    await tester.tap(dailyToggle);
+    await tester.pumpAndSettle();
+    expect(controller.settings.dailyAdhkarImagesEnabled, isTrue);
+    expect(repository.data.settings.dailyAdhkarImagesEnabled, isTrue);
+    await tester.tap(find.byTooltip('قائمة الإعدادات'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('settings-menu:السمات')));
+    await tester.pumpAndSettle();
+    expect(find.byType(AppearanceScreen), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('settings-menu:السمات')), findsOneWidget);
+
+    await tester
+        .tap(find.byKey(const ValueKey('settings-menu:تنبيه إقامة الصلاة')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('iqama-notice-toggle')), findsOneWidget);
     final noticeToggle = find.byKey(const ValueKey('iqama-notice-toggle'));
-    await tester.scrollUntilVisible(
-      noticeToggle,
-      400,
-      scrollable: find.byType(Scrollable).first,
-    );
     expect(tester.widget<SwitchListTile>(noticeToggle).value, isFalse);
     await tester.tap(noticeToggle);
     await tester.pumpAndSettle();
     expect(controller.settings.iqamaNoticeEnabled, isTrue);
     expect(repository.data.settings.iqamaNoticeEnabled, isTrue);
-    expect(
-      markers.indexOf('إدارة المناطق والمواقيت'),
-      greaterThan(markers.indexOf('حجم خط اسم المسجد والساعة')),
-    );
+    await tester.tap(find.byTooltip('قائمة الإعدادات'));
+    await tester.pumpAndSettle();
 
     expect(
       controller.regions.values.map((region) => region.name),

@@ -521,6 +521,12 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(home: SettingsScreen(controller: controller)),
     );
+    final section =
+        find.byKey(const ValueKey('settings-menu:بقية إعدادات الواجهة'));
+    await tester.scrollUntilVisible(section, 350,
+        scrollable: find.byType(Scrollable).first);
+    await tester.tap(section);
+    await tester.pumpAndSettle();
 
     final toggle = find.widgetWithText(
         SwitchListTile, 'عرض مواقيت اليوم في لوحة الإشعارات');

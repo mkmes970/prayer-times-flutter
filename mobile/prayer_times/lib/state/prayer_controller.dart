@@ -35,6 +35,8 @@ enum PrayerScreenPhase {
   fridayKhutbah,
   fridayBlackout,
   postPrayerDhikr,
+  morningAdhkarImage,
+  eveningAdhkarImage,
 }
 
 class PrayerScreenStatus {
@@ -1192,6 +1194,20 @@ class PrayerController extends ChangeNotifier {
             prayerId: slot.id,
             start: dhikrStart,
             end: dhikrStart.add(Duration(minutes: dhikrMinutes)),
+          );
+        }
+        if (settings.dailyAdhkarImagesEnabled &&
+            (slot.id == 'fajrSecond' || slot.id == 'asr')) {
+          final imageStart = prayerEnd.add(Duration(minutes: dhikrMinutes));
+          final isMorning = slot.id == 'fajrSecond';
+          addIfActive(
+            phase: isMorning
+                ? PrayerScreenPhase.morningAdhkarImage
+                : PrayerScreenPhase.eveningAdhkarImage,
+            label: isMorning ? 'أذكار الصباح' : 'أذكار المساء',
+            prayerId: slot.id,
+            start: imageStart,
+            end: imageStart.add(const Duration(minutes: 30)),
           );
         }
         if (slot.id == 'isha' &&
