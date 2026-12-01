@@ -1229,7 +1229,13 @@ class _MosquePainter extends CustomPainter {
 
   void _drawCelestialLight(Canvas canvas, Size size) {
     final period = palette.period;
-    final isMoon = period == PrayerPeriod.fajr || period == PrayerPeriod.isha;
+    // Keep the mosque heading clear in all three night-time themes, including
+    // manually selected themes and previews. Do not draw a disc or its halo.
+    if (period == PrayerPeriod.fajr ||
+        period == PrayerPeriod.maghrib ||
+        period == PrayerPeriod.isha) {
+      return;
+    }
     final center = switch (period) {
       PrayerPeriod.fajr => Offset(size.width * 0.56, size.height * 0.18),
       PrayerPeriod.sunrise => Offset(size.width * 0.57, size.height * 0.69),
@@ -1238,32 +1244,21 @@ class _MosquePainter extends CustomPainter {
       PrayerPeriod.maghrib => Offset(size.width * 0.55, size.height * 0.52),
       PrayerPeriod.isha => Offset(size.width * 0.56, size.height * 0.18),
     };
-    final radius = isMoon
-        ? math.min(size.width * 0.045, size.height * 0.105)
-        : math.min(size.width * 0.048, size.height * 0.115);
+    final radius = math.min(size.width * 0.048, size.height * 0.115);
     final haloRadius = radius * (period == PrayerPeriod.dhuhr ? 3.8 : 3.1);
     final haloRect = Rect.fromCircle(center: center, radius: haloRadius);
     final halo = Paint()
       ..shader = RadialGradient(
         colors: [
-          palette.softGold.withValues(alpha: isMoon ? 0.30 : 0.45),
-          palette.softGold.withValues(alpha: isMoon ? 0.10 : 0.16),
+          palette.softGold.withValues(alpha: 0.45),
+          palette.softGold.withValues(alpha: 0.16),
           palette.softGold.withValues(alpha: 0),
         ],
         stops: const [0, 0.42, 1],
       ).createShader(haloRect);
     canvas.drawCircle(center, haloRadius, halo);
 
-    if (isMoon) {
-      final moon = Paint()
-        ..color = const Color(0xFFFFF0C5).withValues(alpha: 0.96);
-      canvas.drawCircle(center, radius, moon);
-      canvas.drawCircle(
-        center.translate(radius * 0.44, -radius * 0.22),
-        radius * 0.84,
-        Paint()..color = palette.skyTop,
-      );
-    } else if (period != PrayerPeriod.dhuhr) {
+    if (period != PrayerPeriod.dhuhr) {
       final sun = Paint()
         ..shader = RadialGradient(
           colors: [const Color(0xFFFFF2C5), palette.softGold],
