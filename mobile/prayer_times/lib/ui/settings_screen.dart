@@ -92,7 +92,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _savingHijriDate = false;
   bool _savingAdhanSettings = false;
   bool _savingDashboardLineColor = false;
-  String? _selectedSettingsSection;
 
   PrayerController get controller => widget.controller;
 
@@ -1689,69 +1688,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
             label: const Text('إعادة الإعدادات الافتراضية'),
           ),
         ]);
-        final settingsGroups = _settingsGroups(orderedSettings);
-        final selectedSection = _selectedSettingsSection;
-        final sectionNames = _settingsMenuOrder(settingsGroups.keys);
-        final sectionContent =
-            selectedSection == null ? null : settingsGroups[selectedSection];
-        return PopScope(
-          canPop: selectedSection == null,
-          onPopInvokedWithResult: (didPop, _) {
-            if (!didPop && selectedSection != null) {
-              setState(() => _selectedSettingsSection = null);
-            }
-          },
-          child: Scaffold(
-            appBar: AppBar(
-              automaticallyImplyLeading: false,
-              leading: IconButton(
-                tooltip: selectedSection == null ? 'رجوع' : 'قائمة الإعدادات',
-                icon: const Icon(Icons.arrow_forward),
-                onPressed: () {
-                  if (selectedSection != null) {
-                    setState(() => _selectedSettingsSection = null);
-                  } else {
-                    Navigator.of(context).maybePop();
-                  }
-                },
-              ),
-              title: Text(
-                  selectedSection ?? 'إعدادات ${controller.settings.appName}'),
+        return Scaffold(
+          appBar: AppBar(
+            automaticallyImplyLeading: false,
+            leading: IconButton(
+              tooltip: 'رجوع',
+              icon: const Icon(Icons.arrow_forward),
+              onPressed: () => Navigator.of(context).maybePop(),
             ),
-            body: selectedSection == null
-                ? ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 36),
-                    children: [
-                      for (final title in sectionNames)
-                        ListTile(
-                          key: ValueKey('settings-menu:$title'),
-                          contentPadding: EdgeInsets.zero,
-                          title: Text(title),
-                          trailing: const Icon(Icons.chevron_left),
-                          onTap: () {
-                            if (title == 'السمات') {
-                              Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                  builder: (_) =>
-                                      AppearanceScreen(controller: controller),
-                                ),
-                              );
-                            } else {
-                              setState(() => _selectedSettingsSection = title);
-                            }
-                          },
-                        ),
-                    ],
-                  )
-                : ListView(
-                    key: ValueKey('settings-details:$selectedSection'),
-                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 36),
-                    children: sectionContent == null
-                        ? const []
-                        : sectionContent.first is Padding
-                            ? sectionContent.skip(1).toList()
-                            : sectionContent,
-                  ),
+            title: Text('إعدادات ${controller.settings.appName}'),
+          ),
+          body: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 36),
+            children: orderedSettings,
           ),
         );
       },
@@ -1818,66 +1767,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
       for (final group in groups.values) ...group,
       ...ungrouped,
     ];
-  }
-
-  Map<String, List<Widget>> _settingsGroups(List<Widget> widgets) {
-    final groups = <String, List<Widget>>{};
-    String? currentTitle;
-    var current = <Widget>[];
-    void save() {
-      if (currentTitle != null) groups[currentTitle] = current;
-    }
-
-    for (final widget in widgets) {
-      final key = widget.key;
-      final marker =
-          key is ValueKey<String> && key.value.startsWith('settings-section:')
-              ? key.value.substring('settings-section:'.length)
-              : null;
-      if (marker == null) {
-        current.add(widget);
-        continue;
-      }
-      save();
-      currentTitle = marker;
-      current = [widget];
-    }
-    save();
-    return groups;
-  }
-
-  List<String> _settingsMenuOrder(Iterable<String> available) {
-    const orderedTitles = [
-      'مواقيت الصلاة حسب المنطقة',
-      'اسم المسجد',
-      'أذكار الصباح والمساء',
-      'السمات',
-      'تنبيه إقامة الصلاة',
-      'تنبيهات الأذان',
-      'عرض الأحاديث',
-      'الشريط السفلي',
-      'الوقت المتبقي لإقامة الصلاة',
-      'وقت الصلاة',
-      'أذكار بعد الصلاة وخطبة الجمعة',
-      'صلاة التراويح والقيام في رمضان',
-      'تعديل التاريخ الهجري يدويًا',
-      'شهر رمضان المبارك',
-      'حجم خط اسم المسجد والساعة',
-      'تصحيح الوقت بالثواني',
-      'ألوان الخط والتاريخ',
-      'بقية إعدادات الواجهة',
-      'إدارة المناطق والمواقيت',
-      'تشغيل الجهاز والحماية',
-      'إعادة الضبط',
-      'رسائل النظام',
-    ];
-    final remaining = available.toSet();
-    final ordered = <String>[
-      for (final title in orderedTitles)
-        if (remaining.remove(title)) title,
-      ...remaining,
-    ];
-    return ordered;
   }
 
   Widget _section(String title) => Padding(

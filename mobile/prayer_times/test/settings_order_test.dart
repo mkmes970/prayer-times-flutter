@@ -22,7 +22,7 @@ class _MemoryRepository extends LocalRepository {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('settings open as ordered sections and return to the menu',
+  testWidgets('settings show all sections inline in the requested order',
       (tester) async {
     final regions = (await tester.runAsync(loadBundledSchedules))!;
     final repository = _MemoryRepository(
@@ -35,36 +35,39 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(home: SettingsScreen(controller: controller)),
     );
-    final menu = [
+    final sectionOrder = [
       'مواقيت الصلاة حسب المنطقة',
       'اسم المسجد',
       'أذكار الصباح والمساء',
       'السمات',
     ];
-    for (final title in menu) {
-      expect(find.byKey(ValueKey('settings-menu:$title')), findsOneWidget);
-    }
     final list = tester.widget<ListView>(find.byType(ListView).first);
     final children =
         (list.childrenDelegate as SliverChildListDelegate).children;
+    final renderedSections = children
+        .map((child) => child.key)
+        .whereType<ValueKey<String>>()
+        .map((key) => key.value)
+        .where((key) => key.startsWith('settings-section:'))
+        .map((key) => key.substring('settings-section:'.length))
+        .toList();
+    expect(renderedSections.take(4), sectionOrder);
     expect(
-      children
-          .take(4)
-          .map((child) => (child as ListTile).title as Text)
-          .map((text) => text.data),
-      menu,
+        find.byKey(const ValueKey('settings-menu:اسم المسجد')), findsNothing);
+
+    final scrollable = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(
+      find.text('حفظ المنطقة الحالية'),
+      350,
+      scrollable: scrollable,
     );
-
-    await tester.tap(find.byKey(ValueKey('settings-menu:${menu[0]}')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(ValueKey('settings-details:${menu[0]}')), findsOneWidget);
     expect(find.text('حفظ المنطقة الحالية'), findsOneWidget);
-    await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
-    expect(find.byKey(ValueKey('settings-menu:${menu[0]}')), findsOneWidget);
 
-    await tester.tap(find.byKey(ValueKey('settings-menu:${menu[2]}')));
-    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('daily-adhkar-images-toggle')),
+      350,
+      scrollable: scrollable,
+    );
     final dailyToggle =
         find.byKey(const ValueKey('daily-adhkar-images-toggle'));
     expect(tester.widget<SwitchListTile>(dailyToggle).value, isFalse);
@@ -72,28 +75,32 @@ void main() {
     await tester.pumpAndSettle();
     expect(controller.settings.dailyAdhkarImagesEnabled, isTrue);
     expect(repository.data.settings.dailyAdhkarImagesEnabled, isTrue);
-    await tester.tap(find.byTooltip('قائمة الإعدادات'));
-    await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const ValueKey('settings-menu:السمات')));
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('settings-section:السمات')),
+      350,
+      scrollable: scrollable,
+    );
+    await tester.tap(find.byKey(const ValueKey('settings-section:السمات')));
     await tester.pumpAndSettle();
     expect(find.byType(AppearanceScreen), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('settings-menu:السمات')), findsOneWidget);
+    expect(
+        find.byKey(const ValueKey('settings-section:السمات')), findsOneWidget);
 
-    await tester
-        .tap(find.byKey(const ValueKey('settings-menu:تنبيه إقامة الصلاة')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('iqama-notice-toggle')), findsOneWidget);
     final noticeToggle = find.byKey(const ValueKey('iqama-notice-toggle'));
+    await tester.scrollUntilVisible(
+      noticeToggle,
+      350,
+      scrollable: scrollable,
+    );
+    expect(noticeToggle, findsOneWidget);
     expect(tester.widget<SwitchListTile>(noticeToggle).value, isFalse);
     await tester.tap(noticeToggle);
     await tester.pumpAndSettle();
     expect(controller.settings.iqamaNoticeEnabled, isTrue);
     expect(repository.data.settings.iqamaNoticeEnabled, isTrue);
-    await tester.tap(find.byTooltip('قائمة الإعدادات'));
-    await tester.pumpAndSettle();
 
     expect(
       controller.regions.values.map((region) => region.name),

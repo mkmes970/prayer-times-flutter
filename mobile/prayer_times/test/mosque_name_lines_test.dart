@@ -160,8 +160,6 @@ void main() {
     await tester.pumpWidget(MaterialApp(
       home: SettingsScreen(controller: controller),
     ));
-    await tester.tap(find.byKey(const ValueKey('settings-menu:اسم المسجد')));
-    await tester.pumpAndSettle();
     Future<void> fill(int index, String value) async {
       tester.testTextInput.hide();
       tester
@@ -466,12 +464,10 @@ void main() {
     addTearDown(controller.dispose);
     await tester
         .pumpWidget(MaterialApp(home: SettingsScreen(controller: controller)));
-    final section =
-        find.byKey(const ValueKey('settings-menu:حجم خط اسم المسجد والساعة'));
+    final section = find
+        .byKey(const ValueKey('settings-section:حجم خط اسم المسجد والساعة'));
     await tester.scrollUntilVisible(section, 350,
         scrollable: find.byType(Scrollable).first);
-    await tester.tap(section);
-    await tester.pumpAndSettle();
     final originalClockScale = controller.settings.clockScale;
     for (final key in [
       'mosque-font-level',

@@ -53,11 +53,9 @@ void main() {
       ),
     );
     final section =
-        find.byKey(const ValueKey('settings-menu:ألوان الخط والتاريخ'));
+        find.byKey(const ValueKey('settings-section:ألوان الخط والتاريخ'));
     await tester.scrollUntilVisible(section, 350,
         scrollable: find.byType(Scrollable).first);
-    await tester.tap(section);
-    await tester.pumpAndSettle();
     final toggle = find.byKey(const ValueKey('dashboard-line-color-toggle'));
     final scrollable = find.byType(Scrollable).first;
     await tester.scrollUntilVisible(toggle, 350, scrollable: scrollable);
