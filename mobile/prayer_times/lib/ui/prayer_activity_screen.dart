@@ -41,9 +41,7 @@ class PrayerActivityScreen extends StatelessWidget {
       final remainingSeconds =
           (milliseconds + Duration.millisecondsPerSecond - 1) ~/
               Duration.millisecondsPerSecond;
-      final clock = '${now.hour.toString().padLeft(2, '0')}:'
-          '${now.minute.toString().padLeft(2, '0')}:'
-          '${now.second.toString().padLeft(2, '0')}';
+      final clock = _format12HourClock(now);
       return PopScope(
         canPop: false,
         child: Scaffold(
@@ -59,7 +57,9 @@ class PrayerActivityScreen extends StatelessWidget {
                 return Stack(
                   fit: StackFit.expand,
                   children: [
-                    Center(
+                    Align(
+                      key: const ValueKey('daily-adhkar-artwork-position'),
+                      alignment: Alignment.bottomCenter,
                       child: Image.asset(
                         isMorning
                             ? 'assets/images/morning-adhkar.webp'
