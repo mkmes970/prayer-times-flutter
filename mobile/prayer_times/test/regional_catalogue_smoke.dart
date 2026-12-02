@@ -19,7 +19,7 @@ void main() {
   final paths = RegExp(
     r"'(assets/data/[^']+\.json)'",
   ).allMatches(catalogue).map((match) => match.group(1)!).toList();
-  check(paths.length == 13, 'All thirteen approved regions must be registered.');
+  check(paths.length == 14, 'All fourteen approved regions must be registered.');
   final regions = paths.map((path) {
     check(manifest.contains('    - $path'), 'Missing Flutter asset: $path');
     return regionFromScheduleFile(
