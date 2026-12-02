@@ -1,0 +1,129 @@
+.ayat-28 {
+  --ayat-ink: #244a43;
+  --ayat-paper: #f4f1e6;
+  background:
+    radial-gradient(ellipse at 50% 47%, rgba(255, 253, 246, .72), transparent 56%),
+    #f4f1e6;
+}
+
+.ayat-28::after {
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+  content: "";
+  inset: 0;
+  opacity: .19;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.78' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.19'/%3E%3C/svg%3E");
+}
+
+.ayat-content {
+  z-index: 1;
+}
+
+.ayat-text-wrap {
+  width: 100%;
+  max-height: 100%;
+}
+
+.ayat-text {
+  display: block;
+  width: 100%;
+  margin: 0;
+  color: var(--ayat-ink);
+  font-family: "Dhikr Naskh", "Noto Naskh Arabic", "Amiri", serif;
+  font-size: clamp(1.24rem, 3.18vw, 2.55rem);
+  font-weight: 700;
+  line-height: 1.88;
+  text-align: center !important;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+  unicode-bidi: plaintext;
+}
+
+.ayat-reserve {
+  visibility: hidden;
+}
+
+.ayat-duration {
+  color: #58756c;
+  font-family: "Dhikr Naskh", "Noto Naskh Arabic", "Amiri", serif;
+  font-size: clamp(.8rem, 1.2vw, 1rem);
+  letter-spacing: .025em;
+}
+
+.ayat-time {
+  min-width: 3.1rem;
+  color: #244a43;
+  font-family: "Spline Sans Mono", monospace;
+  font-size: .88em;
+  font-variant-numeric: tabular-nums;
+}
+
+.ayat-status-dot {
+  width: 6px;
+  height: 6px;
+  flex: 0 0 auto;
+  border-radius: 999px;
+  background: #aa8953;
+  box-shadow: 0 0 0 3px rgba(170, 137, 83, .13);
+}
+
+.ayat-status-dot.is-finished {
+  background: #41645c;
+  box-shadow: 0 0 0 3px rgba(65, 100, 92, .12);
+}
+
+@media (max-width: 640px) {
+  .ayat-28 {
+    min-height: 100dvh;
+  }
+
+  .ayat-28 > header {
+    height: 15%;
+    min-height: 92px;
+    padding-right: 7%;
+    padding-left: 7%;
+  }
+
+  .ayat-28 .md-title-frame {
+    min-width: min(53vw, 300px);
+    padding-right: .6rem;
+    padding-left: .6rem;
+  }
+
+  .ayat-28 .md-clock {
+    font-size: clamp(1rem, 5vw, 1.55rem);
+  }
+
+  .ayat-content {
+    padding-right: 9%;
+    padding-left: 9%;
+  }
+
+  .ayat-text {
+    font-size: clamp(1.08rem, 4.35vw, 1.62rem);
+    line-height: 1.82;
+  }
+
+  .ayat-28 > footer {
+    height: 18%;
+    min-height: 108px;
+  }
+}
+
+@media (max-height: 600px) and (min-width: 641px) {
+  .ayat-28 > header {
+    min-height: 82px;
+    height: 15%;
+  }
+
+  .ayat-text {
+    font-size: clamp(1.2rem, 2.8vw, 2rem);
+    line-height: 1.65;
+  }
+
+  .ayat-28 > footer {
+    min-height: 88px;
+    height: 16%;
+  }
+}
