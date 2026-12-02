@@ -1,0 +1,83 @@
+@font-face {
+  font-family: "Dhikr Naskh";
+  src: url("/__mockup/fonts/NotoNaskhArabic-Bold.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 700;
+  font-display: block;
+}
+
+@font-face {
+  font-family: "Dhikr Amiri";
+  src: url("/__mockup/fonts/Amiri-Regular.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+}
+
+.morning-dhikr {
+  --md-ink: #153e3b;
+  --md-muted: #56746d;
+  --md-paper: #f4f1e6;
+  --md-paper-deep: #e9e3d3;
+  --md-gold: #aa8953;
+  --md-gold-light: #cfb77f;
+  --md-red: #a7443e;
+  color: var(--md-ink);
+  background:
+    radial-gradient(ellipse at 50% 45%, rgba(255, 255, 255, .54), transparent 64%),
+    linear-gradient(135deg, #f7f5ed 0%, var(--md-paper) 54%, #eee9dc 100%);
+  font-family: "Dhikr Amiri", Georgia, serif;
+}
+
+.morning-dhikr,
+.morning-dhikr * {
+  box-sizing: border-box;
+}
+
+.morning-dhikr::before {
+  content: "";
+  position: absolute;
+  inset: 12px;
+  pointer-events: none;
+  border: 1px solid rgba(170, 137, 83, .48);
+  border-radius: 3px;
+}
+
+.md-clock {
+  font-family: "Dhikr Naskh", serif;
+  color: var(--md-red);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .04em;
+}
+
+.md-heading {
+  font-family: "Dhikr Naskh", serif;
+  text-shadow: 0 1px 0 rgba(255,255,255,.72);
+}
+
+.md-verse {
+  font-family: "Dhikr Naskh", serif;
+  font-weight: 700;
+  line-height: 1.62;
+  text-wrap: pretty;
+  unicode-bidi: plaintext;
+}
+
+.md-counter {
+  font-family: "Dhikr Amiri", serif;
+  font-variant-numeric: lining-nums;
+}
+
+.md-settings-popover {
+  box-shadow: 0 14px 42px rgba(27, 53, 47, .16);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .morning-dhikr *,
+  .morning-dhikr *::before,
+  .morning-dhikr *::after {
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
