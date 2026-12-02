@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 
 import '../models/friday_hadith_window.dart';
 import '../models/prayer_schedule.dart';
-import '../models/morning_adhkar.dart';
 import '../services/date_format.dart';
 import '../services/countdown_format.dart';
 import '../services/hijri_date.dart';
@@ -148,9 +147,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ramadanWelcomeDismissedAt:
                     dismissed ? _ramadanPromptDismissedAt : null,
               );
-        final isDailyAdhkarImage =
-            activity?.phase == PrayerScreenPhase.morningAdhkarImage ||
-                activity?.phase == PrayerScreenPhase.eveningAdhkarImage;
+        final isDailyAdhkar =
+            activity?.phase == PrayerScreenPhase.morningAdhkar ||
+                activity?.phase == PrayerScreenPhase.eveningAdhkar;
         _offerRamadanChoice(now, activity);
         final design = widget.previewTheme ??
             themeForPeriod(
@@ -297,12 +296,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       children: [
                         if (!preview)
                           Positioned(
-                            left: 22,
-                            top: 18,
+                            // The adhkar screen keeps settings on the right.
+                            left: isDailyAdhkar ? null : 22,
+                            right: isDailyAdhkar ? 30 : null,
+                            top: isDailyAdhkar ? 26 : 18,
                             child: _SettingsButton(
                               onPressed: () => _openSettings(context),
                               palette: palette,
-                              compact: isDailyAdhkarImage,
                             ),
                           ),
                         if (preview)
@@ -337,12 +337,10 @@ class _SettingsButton extends StatelessWidget {
   const _SettingsButton({
     required this.onPressed,
     required this.palette,
-    this.compact = false,
   });
 
   final VoidCallback onPressed;
   final PrayerPeriodPalette palette;
-  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -360,11 +358,11 @@ class _SettingsButton extends StatelessWidget {
           icon: Icon(
             Icons.settings_outlined,
             color: palette.accent,
-            size: compact ? 13 : 18,
+            size: 18,
           ),
           constraints: BoxConstraints.tightFor(
-            width: compact ? 28 : 38,
-            height: compact ? 28 : 38,
+            width: 38,
+            height: 38,
           ),
           tooltip: 'إعدادات التطبيق',
         ),
@@ -569,13 +567,6 @@ class _MainInformation extends StatelessWidget {
           ),
       ],
     );
-    final maghribTime = controller.selectedRegion?.timesFor(now)?['maghrib'];
-    final maghribParts = maghribTime?.split(':');
-    final maghribAt = maghribParts == null
-        ? null
-        : DateTime(now.year, now.month, now.day, int.parse(maghribParts[0]),
-            int.parse(maghribParts[1]));
-    final eveningEnd = maghribAt?.subtract(const Duration(minutes: 5));
     final todayTimes = controller.selectedRegion?.timesFor(now);
     DateTime? timeAt(String key) {
       final parts = todayTimes?[key]?.split(':');
@@ -585,15 +576,7 @@ class _MainInformation extends StatelessWidget {
               int.parse(parts[1]));
     }
 
-    final fajrAt = timeAt('fajrSecond');
     final sunriseAt = timeAt('sunrise');
-    final fajrWait = controller.settings.iqamaMinutes['fajrSecond'];
-    final morningStart = morningStartsAt(
-        fajrAt,
-        fajrWait,
-        controller.settings.prayerDurationMinutes['fajrSecond'] ?? 0,
-        controller.settings.postPrayerDhikrMinutes ?? 0);
-    final morningEnd = sunriseAt;
     final fridayMode = isFridayHadithWindow(now,
         morningEndsAt: sunriseAt, dhuhrAt: timeAt('dhuhr'));
     final informationPanel = Padding(
@@ -641,8 +624,6 @@ class _MainInformation extends StatelessWidget {
         : HadithPanel(
             now: now,
             adhanBlocked: controller.activePrayerScreen(now) != null,
-            morningStartsAt: morningStart,
-            morningEndsAt: morningEnd,
             adhanTimes: [
               for (final day in [now, now.add(const Duration(days: 1))])
                 for (final entry
@@ -657,8 +638,6 @@ class _MainInformation extends StatelessWidget {
                         int.parse(entry.value.split(':')[0]),
                         int.parse(entry.value.split(':')[1])),
             ],
-            eveningMaghribAt: maghribAt,
-            eveningEndsAt: eveningEnd,
             enabled: controller.settings.hadithEnabled,
             fridayMode: fridayMode,
             ramadanMode: controller.hijriDateAt(now).month == 9,

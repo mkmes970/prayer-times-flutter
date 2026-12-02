@@ -11,6 +11,7 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../models/app_data.dart';
 import '../models/app_settings.dart';
+import '../models/daily_adhkar_programme.dart';
 import '../models/prayer_schedule.dart';
 import '../models/prayer_alert_timing.dart';
 import '../models/prayer_highlight.dart';
@@ -35,8 +36,8 @@ enum PrayerScreenPhase {
   fridayKhutbah,
   fridayBlackout,
   postPrayerDhikr,
-  morningAdhkarImage,
-  eveningAdhkarImage,
+  morningAdhkar,
+  eveningAdhkar,
 }
 
 class PrayerScreenStatus {
@@ -1196,18 +1197,27 @@ class PrayerController extends ChangeNotifier {
             end: dhikrStart.add(Duration(minutes: dhikrMinutes)),
           );
         }
-        if (settings.dailyAdhkarImagesEnabled &&
+        if (settings.dailyAdhkarEnabled &&
             (slot.id == 'fajrSecond' || slot.id == 'asr')) {
-          final imageStart = prayerEnd.add(Duration(minutes: dhikrMinutes));
+          // Begins the moment the post-prayer adhkar screen ends, then plays
+          // the approved list once and returns to the dashboard.
           final isMorning = slot.id == 'fajrSecond';
+          final adhkarStart = (dhikrMinutes > 0 && isFirstRamadanFajr &&
+                      ramadanWelcomeDismissedAt != null &&
+                      ramadanWelcomeDismissedAt.isAfter(prayerEnd)
+                  ? ramadanWelcomeDismissedAt
+                  : prayerEnd)
+              .add(Duration(minutes: dhikrMinutes));
           addIfActive(
             phase: isMorning
-                ? PrayerScreenPhase.morningAdhkarImage
-                : PrayerScreenPhase.eveningAdhkarImage,
+                ? PrayerScreenPhase.morningAdhkar
+                : PrayerScreenPhase.eveningAdhkar,
             label: isMorning ? 'أذكار الصباح' : 'أذكار المساء',
             prayerId: slot.id,
-            start: imageStart,
-            end: imageStart.add(const Duration(minutes: 30)),
+            start: adhkarStart,
+            end: adhkarStart.add(dailyAdhkarScreenDuration(isMorning
+                ? morningAdhkarProgramme
+                : eveningAdhkarProgramme)),
           );
         }
         if (slot.id == 'isha' &&

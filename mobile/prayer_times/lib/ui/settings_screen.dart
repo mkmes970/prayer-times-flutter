@@ -1052,15 +1052,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           _section('أذكار الصباح والمساء'),
           SwitchListTile(
-            key: const ValueKey('daily-adhkar-images-toggle'),
+            key: const ValueKey('daily-adhkar-toggle'),
             contentPadding: EdgeInsets.zero,
-            title: const Text('عرض صور أذكار الصباح والمساء'),
+            title: const Text('عرض أذكار الصباح والمساء'),
             subtitle: const Text(
-              'بعد أذكار صلاة الفجر تظهر صورة الصباح، وبعد أذكار صلاة العصر تظهر صورة المساء، لمدة 30 دقيقة لكل صورة.',
+              'تبدأ أذكار الصباح بعد انتهاء أذكار صلاة الفجر، وأذكار المساء بعد انتهاء أذكار صلاة العصر، ثم تعود الشاشة الرئيسية.',
             ),
-            value: controller.settings.dailyAdhkarImagesEnabled,
+            value: controller.settings.dailyAdhkarEnabled,
             onChanged: (value) => controller.updateSettings(
-              controller.settings.copyWith(dailyAdhkarImagesEnabled: value),
+              controller.settings.copyWith(dailyAdhkarEnabled: value),
             ),
           ),
           _section('تنبيه إقامة الصلاة'),

@@ -36,7 +36,7 @@ class AppSettings {
     this.hadithEnabled = false,
     this.adhanEnabled = false,
     this.iqamaNoticeEnabled = false,
-    this.dailyAdhkarImagesEnabled = false,
+    this.dailyAdhkarEnabled = true,
     this.prayerSummaryEnabled = false,
     this.prayerSummaryPermissionRequested = false,
     this.adhanPrayerEnabled = defaultAdhanPrayerEnabled,
@@ -89,7 +89,7 @@ class AppSettings {
   final bool hadithEnabled;
   final bool adhanEnabled;
   final bool iqamaNoticeEnabled;
-  final bool dailyAdhkarImagesEnabled;
+  final bool dailyAdhkarEnabled;
   final bool prayerSummaryEnabled;
   final bool prayerSummaryPermissionRequested;
   final Map<String, bool> adhanPrayerEnabled;
@@ -139,7 +139,7 @@ class AppSettings {
     bool? hadithEnabled,
     bool? adhanEnabled,
     bool? iqamaNoticeEnabled,
-    bool? dailyAdhkarImagesEnabled,
+    bool? dailyAdhkarEnabled,
     bool? prayerSummaryEnabled,
     bool? prayerSummaryPermissionRequested,
     Map<String, bool>? adhanPrayerEnabled,
@@ -192,8 +192,8 @@ class AppSettings {
       hadithEnabled: hadithEnabled ?? this.hadithEnabled,
       adhanEnabled: adhanEnabled ?? this.adhanEnabled,
       iqamaNoticeEnabled: iqamaNoticeEnabled ?? this.iqamaNoticeEnabled,
-      dailyAdhkarImagesEnabled:
-          dailyAdhkarImagesEnabled ?? this.dailyAdhkarImagesEnabled,
+      dailyAdhkarEnabled:
+          dailyAdhkarEnabled ?? this.dailyAdhkarEnabled,
       prayerSummaryEnabled: prayerSummaryEnabled ?? this.prayerSummaryEnabled,
       prayerSummaryPermissionRequested: prayerSummaryPermissionRequested ??
           this.prayerSummaryPermissionRequested,
@@ -255,7 +255,7 @@ class AppSettings {
         'hadithEnabled': hadithEnabled,
         'adhanEnabled': adhanEnabled,
         'iqamaNoticeEnabled': iqamaNoticeEnabled,
-        'dailyAdhkarImagesEnabled': dailyAdhkarImagesEnabled,
+        'dailyAdhkarEnabled': dailyAdhkarEnabled,
         'prayerSummaryEnabled': prayerSummaryEnabled,
         'prayerSummaryPermissionRequested': prayerSummaryPermissionRequested,
         'adhanPrayerEnabled': adhanPrayerEnabled,
@@ -345,7 +345,7 @@ class AppSettings {
       hadithEnabled: boolean('hadithEnabled', false),
       adhanEnabled: boolean('adhanEnabled', false),
       iqamaNoticeEnabled: boolean('iqamaNoticeEnabled', false),
-      dailyAdhkarImagesEnabled: boolean('dailyAdhkarImagesEnabled', false),
+      dailyAdhkarEnabled: boolean('dailyAdhkarEnabled', true),
       prayerSummaryEnabled: boolean('prayerSummaryEnabled', false),
       prayerSummaryPermissionRequested:
           boolean('prayerSummaryPermissionRequested', false),

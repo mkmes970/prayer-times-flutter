@@ -4,25 +4,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../models/dua_rotation.dart';
-import '../models/pdf_hadith_catalogue.dart';
+import '../models/ticker_catalogue.dart';
 import 'continuous_ticker.dart';
 import 'prayer_period_theme.dart';
 
+/// Loads every hadith, dhikr, saying and supplication for a fully random
+/// ticker; standalone screens keep their own collections and order.
 Future<DuaRotation> loadDuaRotation() async {
-  final contents = await rootBundle.loadString('assets/data/dua-ticker.json');
-  final original = DuaCatalogue.fromJson(jsonDecode(contents));
-  final extra = parsePdfHadithCatalogue(
-      jsonDecode(
-          await rootBundle.loadString('assets/data/pdf-hadiths-600.json')),
-      600);
-  return DuaRotation(
-      DuaCatalogue(
-        interval: original.interval,
-        groups: [
-          ...original.groups,
-          for (final entry in extra) DuaGroup([entry['text'] as String]),
-        ],
-      ),
+  final sources = <String, Object?>{
+    for (final path in tickerSourceAssets)
+      path: path.endsWith('.json')
+          ? jsonDecode(await rootBundle.loadString(path))
+          : await rootBundle.loadString(path),
+  };
+  return DuaRotation(buildFullTickerCatalogue(sources),
       shuffleIndividualTexts: true);
 }
 

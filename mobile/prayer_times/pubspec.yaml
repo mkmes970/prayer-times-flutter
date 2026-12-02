@@ -38,8 +38,6 @@ flutter:
     - assets/data/evening-adhkar.txt
     - assets/data/morning-adhkar.txt
     - assets/images/no-phone.png
-    - assets/images/morning-adhkar.webp
-    - assets/images/evening-adhkar.webp
     - assets/data/prayer-times-template.json
     - assets/data/hawd6-prayer-times.json
     - assets/data/al-abbasi-prayer-times.json

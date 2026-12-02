@@ -97,32 +97,30 @@ void main() {
     expect(seen.where((entry) => entry['pages'] is List).length, 700);
   });
 
-  test('ticker retains every original group and adds only the 600-book', () async {
+  test('ticker keeps every original quotation and both PDF books', () async {
     final original = DuaCatalogue.fromJson(read('dua-ticker.json'));
     final rotation = await loadDuaRotation();
-    expect(rotation.catalogue.groups.length, original.groups.length + 600);
-    for (var i = 0; i < original.groups.length; i++) {
-      expect(rotation.catalogue.groups[i].texts, original.groups[i].texts);
-      expect(rotation.catalogue.groups[i].author, original.groups[i].author);
+    final texts = {
+      for (final group in rotation.catalogue.groups) group.texts.single,
+    };
+    for (final group in original.groups) {
+      for (var i = 0; i < group.texts.length; i++) {
+        expect(texts, contains(group.displayAt(i)));
+      }
     }
-    expect(
-      rotation.catalogue.groups.skip(original.groups.length).map((g) => g.texts.single),
-      added(600).map((e) => e['text']),
-    );
-    // The 100-book is not appended, even if it shares individual narrations.
-    expect(rotation.catalogue.groups.skip(original.groups.length).length, 600);
-    final expectedTexts = [
-      for (final group in rotation.catalogue.groups)
-        for (var i = 0; i < group.texts.length; i++) group.displayAt(i),
-    ]..sort();
+    for (final entry in [...added(600), ...added(100)]) {
+      expect(texts, contains(entry['text']));
+    }
+    final count = rotation.catalogue.groups.length;
     final actualTexts = <String>[];
-    for (var i = 0; i < 744; i++) {
+    for (var i = 0; i < count; i++) {
       expect(rotation.group.texts.length, 1,
         reason: 'Each quotation must shuffle individually, not as an author block.');
       actualTexts.add(rotation.current);
       rotation.next();
     }
-    expect(actualTexts..sort(), expectedTexts);
+    expect(actualTexts.toSet().length, count,
+        reason: 'A full cycle shows every ticker text exactly once.');
   });
 
   test('cross-page continuations include their ending and original attribution', () {

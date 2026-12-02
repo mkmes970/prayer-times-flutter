@@ -64,17 +64,17 @@ void main() {
     expect(find.text('حفظ المنطقة الحالية'), findsOneWidget);
 
     await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('daily-adhkar-images-toggle')),
+      find.byKey(const ValueKey('daily-adhkar-toggle')),
       350,
       scrollable: scrollable,
     );
     final dailyToggle =
-        find.byKey(const ValueKey('daily-adhkar-images-toggle'));
-    expect(tester.widget<SwitchListTile>(dailyToggle).value, isFalse);
+        find.byKey(const ValueKey('daily-adhkar-toggle'));
+    expect(tester.widget<SwitchListTile>(dailyToggle).value, isTrue);
     await tester.tap(dailyToggle);
     await tester.pumpAndSettle();
-    expect(controller.settings.dailyAdhkarImagesEnabled, isTrue);
-    expect(repository.data.settings.dailyAdhkarImagesEnabled, isTrue);
+    expect(controller.settings.dailyAdhkarEnabled, isFalse);
+    expect(repository.data.settings.dailyAdhkarEnabled, isFalse);
 
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('settings-section:السمات')),

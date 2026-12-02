@@ -331,8 +331,8 @@ void main() {
         DateTime(start.year, start.month, start.day, 6, 13),
         ramadanWelcomeDismissed: true,
         ramadanWelcomeDismissedAt: returnedAt,
-      ),
-      isNull,
+      )?.phase,
+      PrayerScreenPhase.morningAdhkar,
     );
   });
 
