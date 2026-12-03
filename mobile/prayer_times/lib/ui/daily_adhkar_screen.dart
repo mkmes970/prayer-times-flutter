@@ -42,7 +42,7 @@ class _DailyAdhkarScreenState extends State<DailyAdhkarScreen>
   Future<void> _loadFonts() async {
     // Measure only with the real fonts, never a cached fallback measurement.
     for (final font in {
-      'AdhkarNaskh': 'assets/fonts/NotoNaskhArabic-Bold.ttf',
+      'Amiri': 'assets/fonts/Amiri-Bold.ttf',
       'UthmanicHafs': 'assets/fonts/UthmanicHafs.otf',
     }.entries) {
       final loader = FontLoader(font.key)..addFont(rootBundle.load(font.value));
@@ -190,7 +190,7 @@ double fitDhikrFontSize(String text, TextStyle style, Size size,
 
 const _verseStyle = TextStyle(
   inherit: false,
-  fontFamily: 'AdhkarNaskh',
+  fontFamily: 'Amiri',
   fontWeight: FontWeight.w700,
   color: _ink,
   height: 1.55,
@@ -297,7 +297,7 @@ class _ReadingView extends StatelessWidget {
                               textDirection: TextDirection.ltr,
                               textScaler: TextScaler.noScaling,
                               style: TextStyle(
-                                fontFamily: 'AdhkarNaskh',
+                                fontFamily: 'Amiri',
                                 fontWeight: FontWeight.w700,
                                 color: _clockRed,
                                 fontSize: headerHeight * .62,
@@ -553,7 +553,7 @@ class _RepetitionCounter extends StatelessWidget {
                   textDirection: total ? TextDirection.rtl : TextDirection.ltr,
                   textScaler: TextScaler.noScaling,
                   style: const TextStyle(
-                    fontFamily: 'AdhkarNaskh',
+                    fontFamily: 'Amiri',
                     fontWeight: FontWeight.w700,
                     color: _ink,
                     height: 1.1,

@@ -43,6 +43,9 @@ void main() {
     await _show(tester, const Duration(seconds: 1));
     expect(
         find.byKey(const ValueKey('daily-adhkar-intro-title')), findsOneWidget);
+    final title = tester.widget<Text>(
+        find.byKey(const ValueKey('daily-adhkar-intro-title')));
+    expect(title.style?.fontFamily, 'Amiri');
     expect(find.byKey(const ValueKey('daily-adhkar-counter')), findsNothing);
   });
 
