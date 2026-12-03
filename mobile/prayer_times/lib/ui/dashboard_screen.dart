@@ -296,9 +296,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       children: [
                         if (!preview)
                           Positioned(
-                            // The adhkar screen keeps settings on the right.
-                            left: isDailyAdhkar ? null : 22,
-                            right: isDailyAdhkar ? 30 : null,
+                            // During daily adhkar the clock occupies the right.
+                            left: 22,
                             top: isDailyAdhkar ? 26 : 18,
                             child: _SettingsButton(
                               onPressed: () => _openSettings(context),

@@ -24,6 +24,9 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   fonts:
+    - family: UthmanicHafs
+      fonts:
+        - asset: assets/fonts/UthmanicHafs.otf
     - family: AdhkarNaskh
       fonts:
         - asset: assets/fonts/NotoNaskhArabic-Bold.ttf

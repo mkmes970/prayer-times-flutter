@@ -2,18 +2,20 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
 
+import '../models/adhkar_quran.dart';
 import '../models/daily_adhkar_programme.dart';
 import '../state/prayer_controller.dart';
 
-const _paper = Color(0xFFF4F1E6);
-const _paperDeep = Color(0xFFE9E3D3);
-const _ink = Color(0xFF153E3B);
+const _paper = Color(0xFFF6F8EF);
+const _paperDeep = Color(0xFFE4EDDE);
+const _ink = Color(0xFF124B36);
 const _gold = Color(0xFFAA8953);
 const _goldLight = Color(0xFFCFB77F);
 final _clockRed = Colors.red.shade800;
 
-/// Full-screen morning/evening adhkar: a five-second typed title, then the
+/// Full-screen morning/evening adhkar: a five-second title, then the
 /// approved list played once. Only the wall clock is shown as time.
 class DailyAdhkarScreen extends StatefulWidget {
   const DailyAdhkarScreen({required this.status, required this.now, super.key});
@@ -35,11 +37,25 @@ class _DailyAdhkarScreenState extends State<DailyAdhkarScreen>
   Duration _tickerElapsed = Duration.zero;
   late DateTime _anchorNow;
   Duration _anchorTick = Duration.zero;
+  bool _fontsReady = false;
+
+  Future<void> _loadFonts() async {
+    // Measure only with the real fonts, never a cached fallback measurement.
+    for (final font in {
+      'AdhkarNaskh': 'assets/fonts/NotoNaskhArabic-Bold.ttf',
+      'UthmanicHafs': 'assets/fonts/UthmanicHafs.otf',
+    }.entries) {
+      final loader = FontLoader(font.key)..addFont(rootBundle.load(font.value));
+      await loader.load();
+    }
+    if (mounted) setState(() => _fontsReady = true);
+  }
 
   @override
   void initState() {
     super.initState();
     _anchorNow = widget.now;
+    _loadFonts();
     _ticker = createTicker((elapsed) {
       setState(() => _tickerElapsed = elapsed);
     })
@@ -71,6 +87,9 @@ class _DailyAdhkarScreenState extends State<DailyAdhkarScreen>
 
   @override
   Widget build(BuildContext context) {
+    if (!_fontsReady) {
+      return const ColoredBox(color: _paper);
+    }
     final programme =
         widget.isMorning ? morningAdhkarProgramme : eveningAdhkarProgramme;
     var elapsed = _smoothNow.difference(widget.status.startsAt);
@@ -111,7 +130,7 @@ class _DailyAdhkarScreenState extends State<DailyAdhkarScreen>
               ),
             ),
             child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 900),
+              duration: const Duration(milliseconds: 180),
               switchInCurve: Curves.easeOutCubic,
               switchOutCurve: Curves.easeInCubic,
               transitionBuilder: (child, animation) => FadeTransition(
@@ -130,38 +149,22 @@ class _DailyAdhkarScreenState extends State<DailyAdhkarScreen>
   }
 }
 
-/// Twelve-hour wall clock with English digits, e.g. 12:00.
+/// Twelve-hour wall clock with English digits, including seconds.
 String formatDailyAdhkarClock(DateTime value) {
   final hour = value.hour % 12 == 0 ? 12 : value.hour % 12;
-  return '$hour:${value.minute.toString().padLeft(2, '0')}';
-}
-
-List<String> _graphemes(String text) => text.characters.toList();
-
-/// The full text is always laid out; untyped characters are transparent so
-/// lines never jump and Arabic letters keep their connected forms.
-TextSpan _typedSpan(String text, int visible, TextStyle style) {
-  final characters = _graphemes(text);
-  if (visible >= characters.length) return TextSpan(text: text, style: style);
-  return TextSpan(style: style, children: [
-    TextSpan(text: characters.take(visible).join()),
-    TextSpan(
-      text: characters.skip(visible).join(),
-      style: const TextStyle(color: Colors.transparent),
-    ),
-  ]);
+  return '$hour:${value.minute.toString().padLeft(2, '0')}:${value.second.toString().padLeft(2, '0')}';
 }
 
 final Map<String, double> _fitCache = {};
 
 /// Largest font size at which [text] fits [size] without clipping.
 double fitDhikrFontSize(String text, TextStyle style, Size size,
-    {double min = 14, double max = 260}) {
-  final key = '${size.width.round()}x${size.height.round()}:$max:$text';
+    {double min = 1, double max = 260}) {
+  final key = '$size:$style:$min:$max:$text';
   final cached = _fitCache[key];
   if (cached != null) return cached;
   var low = min;
-  var high = max;
+  var high = math.max(min, max);
   for (var i = 0; i < 18; i++) {
     final mid = (low + high) / 2;
     final painter = TextPainter(
@@ -170,7 +173,8 @@ double fitDhikrFontSize(String text, TextStyle style, Size size,
       textAlign: TextAlign.center,
       textScaler: TextScaler.noScaling,
     )..layout(maxWidth: size.width);
-    final fits = painter.height <= size.height &&
+    // Leave breathing room for Arabic marks, descent and integer rounding.
+    final fits = painter.height <= size.height * .94 &&
         !painter.didExceedMaxLines &&
         painter.computeLineMetrics().every((line) => line.width <= size.width);
     painter.dispose();
@@ -185,6 +189,7 @@ double fitDhikrFontSize(String text, TextStyle style, Size size,
 }
 
 const _verseStyle = TextStyle(
+  inherit: false,
   fontFamily: 'AdhkarNaskh',
   fontWeight: FontWeight.w700,
   color: _ink,
@@ -199,21 +204,13 @@ class _IntroView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final characters = _graphemes(title);
-    const typing = Duration(milliseconds: 2200);
-    final visible = elapsed >= typing
-        ? characters.length
-        : math.max(
-            1,
-            (characters.length * elapsed.inMilliseconds / typing.inMilliseconds)
-                .ceil());
     return LayoutBuilder(builder: (context, constraints) {
       final size = constraints.biggest;
       final unit = math.min(size.width, size.height);
-      final textArea = Size(size.width * .74, size.height * .46);
+      final textArea = Size(size.width * .76, size.height * .2);
       final fontSize = fitDhikrFontSize(
           title, _verseStyle.copyWith(height: 1.3), textArea,
-          max: 400);
+          max: unit * .15);
       return CustomPaint(
         painter: _OrnamentPainter(unit: unit, intro: true),
         child: Center(
@@ -224,12 +221,17 @@ class _IntroView extends StatelessWidget {
               SizedBox(height: unit * .03),
               SizedBox(
                 width: textArea.width,
-                child: Text.rich(
-                  _typedSpan(title, visible,
-                      _verseStyle.copyWith(fontSize: fontSize, height: 1.3)),
-                  key: const ValueKey('daily-adhkar-intro-title'),
-                  textAlign: TextAlign.center,
-                  textScaler: TextScaler.noScaling,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    title,
+                    key: const ValueKey('daily-adhkar-intro-title'),
+                    maxLines: 1,
+                    style:
+                        _verseStyle.copyWith(fontSize: fontSize, height: 1.3),
+                    textAlign: TextAlign.center,
+                    textScaler: TextScaler.noScaling,
+                  ),
                 ),
               ),
               SizedBox(height: unit * .03),
@@ -263,8 +265,12 @@ class _ReadingView extends StatelessWidget {
     return LayoutBuilder(builder: (context, constraints) {
       final size = constraints.biggest;
       final unit = math.min(size.width, size.height);
-      final headerHeight = size.height * .17;
-      final footerHeight = entry.salawat ? size.height * .36 : size.height * .2;
+      final headerHeight = math.min(size.height * .15, unit * .2);
+      final footerHeight = entry.salawat
+          ? size.height * .29
+          : entry.repetitions > 1
+              ? math.min(size.height * .17, unit * .19)
+              : 0.0;
       final sidePadding = size.width * .05;
       return CustomPaint(
         painter: _OrnamentPainter(unit: unit),
@@ -277,32 +283,39 @@ class _ReadingView extends StatelessWidget {
                 child: Stack(
                   children: [
                     Positioned(
-                      left: sidePadding * .4,
+                      right: sidePadding * .1,
                       top: 0,
                       bottom: 0,
                       child: Center(
-                        child: Text(
-                          clock,
-                          key: const ValueKey('daily-adhkar-clock'),
-                          textDirection: TextDirection.ltr,
-                          textScaler: TextScaler.noScaling,
-                          style: TextStyle(
-                            fontFamily: 'AdhkarNaskh',
-                            fontWeight: FontWeight.w700,
-                            color: _clockRed,
-                            fontSize: headerHeight * .42,
-                            fontFeatures: const [
-                              FontFeature.tabularFigures()
-                            ],
+                        child: SizedBox(
+                          width: size.width * .32,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              clock,
+                              key: const ValueKey('daily-adhkar-clock'),
+                              textDirection: TextDirection.ltr,
+                              textScaler: TextScaler.noScaling,
+                              style: TextStyle(
+                                fontFamily: 'AdhkarNaskh',
+                                fontWeight: FontWeight.w700,
+                                color: _clockRed,
+                                fontSize: headerHeight * .62,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures()
+                                ],
+                              ),
+                            ),
                           ),
                         ),
                       ),
                     ),
-                    Center(
+                    Align(
+                      alignment: const Alignment(-.12, 0),
                       child: _TitleCartouche(
                         title: title,
                         height: headerHeight * .9,
-                        maxWidth: size.width * .5,
+                        maxWidth: size.width * .36,
                       ),
                     ),
                   ],
@@ -312,39 +325,38 @@ class _ReadingView extends StatelessWidget {
                 child: Padding(
                   padding: EdgeInsets.symmetric(
                       horizontal: sidePadding, vertical: unit * .015),
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 500),
-                    switchInCurve: Curves.easeOut,
-                    switchOutCurve: Curves.easeIn,
-                    transitionBuilder: (child, animation) => FadeTransition(
-                      opacity: animation,
-                      child: SlideTransition(
-                        position: Tween(
-                          begin: const Offset(0, .04),
-                          end: Offset.zero,
-                        ).animate(animation),
-                        child: child,
-                      ),
-                    ),
-                    child: _DhikrText(
-                      key: ValueKey('daily-dhikr-$entryIndex'),
-                      entry: entry,
-                      position: position,
-                    ),
+                  child: _DhikrText(
+                    key: ValueKey('daily-dhikr-$entryIndex'),
+                    entryIndex: entryIndex,
+                    entry: entry,
+                    position: position,
                   ),
                 ),
               ),
-              SizedBox(
-                height: footerHeight,
-                child: entry.salawat
-                    ? _SalawatFrames(unit: unit)
-                    : Center(
-                        child: _RepetitionCounter(
-                          value: position.repetition,
-                          side: footerHeight * .92,
+              if (footerHeight > 0)
+                SizedBox(
+                  height: footerHeight,
+                  child: entry.salawat
+                      ? _SalawatFrames(unit: unit)
+                      : Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          textDirection: TextDirection.rtl,
+                          children: [
+                            _RepetitionCounter(
+                              label:
+                                  '${entry.repetitions} ${entry.repetitions <= 10 ? 'مرات' : 'مرة'}',
+                              total: true,
+                              value: entry.repetitions,
+                              side: footerHeight * .86,
+                            ),
+                            SizedBox(width: unit * .025),
+                            _RepetitionCounter(
+                              value: position.repetition,
+                              side: footerHeight * .86,
+                            ),
+                          ],
                         ),
-                      ),
-              ),
+                ),
             ],
           ),
         ),
@@ -354,25 +366,21 @@ class _ReadingView extends StatelessWidget {
 }
 
 class _DhikrText extends StatelessWidget {
-  const _DhikrText({required this.entry, required this.position, super.key});
+  const _DhikrText(
+      {required this.entryIndex,
+      required this.entry,
+      required this.position,
+      super.key});
 
+  final int entryIndex;
   final DailyDhikr entry;
   final DailyAdhkarPosition position;
 
   @override
   Widget build(BuildContext context) {
-    final characters = _graphemes(entry.text);
-    final typing = dailyDhikrTypingDuration(entry, characters.length);
-    final elapsed = position.entryElapsed;
-    final visible = elapsed >= typing
-        ? characters.length
-        : math.max(
-            1,
-            (characters.length * elapsed.inMilliseconds / typing.inMilliseconds)
-                .ceil());
-    // Each later repetition briefly dims the complete text, then restores it.
+    // One brief flash at the start of reading two only; the text stays whole.
     var opacity = 1.0;
-    if (position.repetition > 1) {
+    if (position.repetition == 2) {
       const flash = 420;
       final t = position.repetitionElapsed.inMilliseconds;
       if (t < flash) {
@@ -383,18 +391,84 @@ class _DhikrText extends StatelessWidget {
       }
     }
     return LayoutBuilder(builder: (context, constraints) {
-      final fontSize = fitDhikrFontSize(
-          entry.text, _verseStyle, constraints.biggest,
-          max: constraints.maxHeight * .42);
-      return Center(
-        child: Opacity(
-          opacity: opacity,
-          child: Text.rich(
-            _typedSpan(
-                entry.text, visible, _verseStyle.copyWith(fontSize: fontSize)),
-            key: const ValueKey('daily-dhikr-text'),
-            textAlign: TextAlign.center,
-            textScaler: TextScaler.noScaling,
+      final isQuran = entryIndex < adhkarQuranPassages.length;
+      final style = isQuran
+          ? _verseStyle.copyWith(
+              fontFamily: 'UthmanicHafs',
+              fontWeight: FontWeight.w400,
+              height: 1.65)
+          : _verseStyle;
+      final text = isQuran ? adhkarQuranPassages[entryIndex] : entry.text;
+      // Explicit, matching measurement/render styles prevent inherited Material
+      // font spacing and fallback-font metrics from clipping the final line.
+      final area = Size(constraints.maxWidth, constraints.maxHeight * .88);
+      final basmalaHeight = isQuran ? area.height * .17 : 0.0;
+      final gap = isQuran ? area.height * .025 : 0.0;
+      final bodyArea = Size(area.width, area.height - basmalaHeight - gap);
+      final fontSize =
+          fitDhikrFontSize(text, style, bodyArea, max: bodyArea.height * .44);
+      final progress =
+          (position.entryElapsed.inMilliseconds / 550).clamp(0.0, 1.0);
+      // A quick fall followed by exactly two diminishing rebounds. The travel
+      // stays inside the breathing room reserved above/below the full text.
+      final double bounce;
+      if (progress < .48) {
+        bounce = 1 - math.pow(progress / .48, 2).toDouble();
+      } else if (progress < .8) {
+        bounce = .24 * math.sin(math.pi * (progress - .48) / .32);
+      } else {
+        bounce = .08 * math.sin(math.pi * (progress - .8) / .2);
+      }
+      final offset = -constraints.maxHeight * .055 * bounce;
+      return Transform.translate(
+        key: const ValueKey('daily-dhikr-entrance'),
+        offset: Offset(0, offset),
+        child: Center(
+          child: SizedBox(
+            key: const ValueKey('daily-dhikr-reading-area'),
+            width: area.width,
+            height: area.height,
+            child: Opacity(
+              opacity: opacity,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (isQuran) ...[
+                    SizedBox(
+                      height: basmalaHeight,
+                      width: area.width,
+                      child: Center(
+                        child: Text(
+                          adhkarBasmala,
+                          key: const ValueKey('daily-dhikr-basmala'),
+                          textScaler: TextScaler.noScaling,
+                          style: style.copyWith(
+                              fontSize: fitDhikrFontSize(adhkarBasmala, style,
+                                  Size(area.width, basmalaHeight),
+                                  max: math.min(fontSize, basmalaHeight * .7))),
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    ),
+                    SizedBox(height: gap),
+                  ],
+                  SizedBox(
+                    width: bodyArea.width,
+                    height: bodyArea.height,
+                    child: Center(
+                      child: Text(
+                        text,
+                        key: const ValueKey('daily-dhikr-text'),
+                        style: style.copyWith(fontSize: fontSize),
+                        textAlign: TextAlign.center,
+                        textScaler: TextScaler.noScaling,
+                        softWrap: true,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       );
@@ -420,7 +494,7 @@ class _TitleCartouche extends StatelessWidget {
       child: Container(
         height: height,
         constraints: BoxConstraints(maxWidth: maxWidth),
-        padding: EdgeInsets.symmetric(horizontal: height * .9),
+        padding: EdgeInsets.symmetric(horizontal: height * .42),
         alignment: Alignment.center,
         child: FittedBox(
           fit: BoxFit.scaleDown,
@@ -437,15 +511,21 @@ class _TitleCartouche extends StatelessWidget {
 }
 
 class _RepetitionCounter extends StatelessWidget {
-  const _RepetitionCounter({required this.value, required this.side});
+  const _RepetitionCounter(
+      {required this.value,
+      required this.side,
+      this.label,
+      this.total = false});
 
+  final String? label;
+  final bool total;
   final int value;
   final double side;
 
   @override
   Widget build(BuildContext context) {
     return SizedBox.square(
-      key: const ValueKey('daily-adhkar-counter'),
+      key: ValueKey(total ? 'daily-adhkar-total' : 'daily-adhkar-counter'),
       dimension: side,
       child: CustomPaint(
         painter: _CounterFramePainter(),
@@ -466,12 +546,14 @@ class _RepetitionCounter extends StatelessWidget {
               height: side * .56,
               child: FittedBox(
                 child: Text(
-                  '$value',
-                  key: const ValueKey('daily-adhkar-counter-value'),
-                  textDirection: TextDirection.ltr,
+                  label ?? '$value',
+                  key: ValueKey(total
+                      ? 'daily-adhkar-total-value'
+                      : 'daily-adhkar-counter-value'),
+                  textDirection: total ? TextDirection.rtl : TextDirection.ltr,
                   textScaler: TextScaler.noScaling,
                   style: const TextStyle(
-                    fontFamily: 'Amiri',
+                    fontFamily: 'AdhkarNaskh',
                     fontWeight: FontWeight.w700,
                     color: _ink,
                     height: 1.1,
@@ -571,11 +653,11 @@ class _OrnamentPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final line = Paint()
       ..style = PaintingStyle.stroke
-      ..color = _gold.withValues(alpha: .75)
-      ..strokeWidth = math.max(1, unit * .0025);
+      ..color = _ink
+      ..strokeWidth = math.max(2, unit * .008);
     final faint = Paint()
       ..style = PaintingStyle.stroke
-      ..color = _gold.withValues(alpha: .14)
+      ..color = _ink.withValues(alpha: .045)
       ..strokeWidth = math.max(.8, unit * .0016);
     // Faint lattice of eight-point stars.
     final step = unit * (intro ? .16 : .2);
@@ -587,17 +669,17 @@ class _OrnamentPainter extends CustomPainter {
     final outer = unit * .014;
     final inner = unit * .026;
     canvas.drawRect(
-        Rect.fromLTWH(outer, outer, size.width - outer * 2,
-            size.height - outer * 2),
+        Rect.fromLTWH(
+            outer, outer, size.width - outer * 2, size.height - outer * 2),
         line);
     canvas.drawRect(
-        Rect.fromLTWH(inner, inner, size.width - inner * 2,
-            size.height - inner * 2),
+        Rect.fromLTWH(
+            inner, inner, size.width - inner * 2, size.height - inner * 2),
         line..color = _gold.withValues(alpha: .45));
     final fill = Paint()..color = _paper;
     final corner = Paint()
       ..style = PaintingStyle.stroke
-      ..color = _gold
+      ..color = _ink
       ..strokeWidth = math.max(1.2, unit * .003);
     final radius = unit * (intro ? .07 : .045);
     for (final center in [
@@ -671,8 +753,8 @@ class _CartouchePainter extends CustomPainter {
       ..lineTo(size.width - tip - inset * .4, h - inset)
       ..lineTo(tip + inset * .4, h - inset)
       ..close();
-    canvas.drawPath(
-        shape(0), Paint()..color = const Color(0xFFFBF8EF).withValues(alpha: .92));
+    canvas.drawPath(shape(0),
+        Paint()..color = const Color(0xFFFBF8EF).withValues(alpha: .92));
     canvas.drawPath(
         shape(0),
         Paint()
@@ -708,13 +790,15 @@ class _CounterFramePainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..color = _gold
       ..strokeWidth = math.max(1.2, s * .014);
-    final rect = Rect.fromCenter(center: center, width: s * .98, height: s * .98);
+    final rect =
+        Rect.fromCenter(center: center, width: s * .98, height: s * .98);
     canvas.drawRRect(RRect.fromRectAndRadius(rect, Radius.circular(s * .05)),
         Paint()..color = const Color(0xFFF8F3E4));
     canvas.drawRRect(
         RRect.fromRectAndRadius(rect, Radius.circular(s * .05)), stroke);
     canvas.drawRRect(
-        RRect.fromRectAndRadius(rect.deflate(s * .06), Radius.circular(s * .03)),
+        RRect.fromRectAndRadius(
+            rect.deflate(s * .06), Radius.circular(s * .03)),
         stroke..color = _goldLight);
     canvas.save();
     canvas.translate(center.dx, center.dy);

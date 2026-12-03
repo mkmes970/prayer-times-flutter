@@ -1,0 +1,14 @@
+KFGQPC Uthmanic Script HAFS — UthmanicHafs1Ver18.ttf
+Copyright: King Fahd Glorious Quran Printing Complex.
+Font distributed unmodified.
+Source: https://github.com/quran/quran.com-frontend-next/blob/production/public/fonts/quran/hafs/uthmanic_hafs/UthmanicHafs1Ver18.ttf
+Publisher: https://fonts.qurancomplex.gov.sa/
+The publisher's former copyright-2 URL is no longer available.
+The original font's embedded copyright and naming data are retained.
+
+Quran text source:
+https://api.alquran.cloud/v1/ayah/2:255/quran-uthmani
+https://api.alquran.cloud/v1/surah/112/quran-uthmani
+https://api.alquran.cloud/v1/surah/113/quran-uthmani
+https://api.alquran.cloud/v1/surah/114/quran-uthmani
+The basmala is displayed separately, not repeated within the surah body.
