@@ -23,9 +23,16 @@ class DailyDhikr {
       Duration(milliseconds: repetitionMilliseconds);
   Duration get totalDuration =>
       Duration(milliseconds: repetitions * repetitionMilliseconds);
+
+  /// Reading time is never shortened by entry/exit motion.
+  Duration get screenDuration =>
+      dailyDhikrEntranceDuration + totalDuration + dailyDhikrExitDuration;
 }
 
 const dailyAdhkarIntroDuration = Duration(seconds: 5);
+const dailyDhikrEntranceDuration = Duration(milliseconds: 550);
+const dailyDhikrExitDuration = Duration(milliseconds: 400);
+const dailyDhikrFlashDuration = Duration(milliseconds: 180);
 
 const salawatPhrases = [
   'أَكْثِرْ مِنَ الصَّلَاةِ وَالسَّلَامِ عَلَيْهِ ﷺ',
@@ -69,36 +76,36 @@ DailyDhikr _d(String text, int repetitions, int milliseconds) => DailyDhikr(
     text: text, repetitions: repetitions, repetitionMilliseconds: milliseconds);
 
 final morningAdhkarProgramme = List<DailyDhikr>.unmodifiable([
-  _d(_ayatAlKursi, 1, 28000),
-  _d(_ikhlas, 3, 10000),
-  _d(_falaq, 3, 12000),
-  _d(_nas, 3, 13000),
+  _d(_ayatAlKursi, 1, 22000),
+  _d(_ikhlas, 3, 8000),
+  _d(_falaq, 3, 9000),
+  _d(_nas, 3, 9000),
   _d('أصبحنا وأصبح الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير، رب أسألك خير ما في هذا اليوم وخير ما بعده، وأعوذ بك من شر ما في هذا اليوم وشر ما بعده، رب أعوذ بك من الكسل وسوء الكبر، رب أعوذ بك من عذاب في النار وعذاب في القبر',
-      1, 23000),
-  _d('اللهم بك أصبحنا، وبك أمسينا، وبك نحيا، وبك نموت، وإليك النشور', 1, 7000),
-  _d(_sayyidIstighfar, 1, 17000),
+      1, 20000),
+  _d('اللهم بك أصبحنا، وبك أمسينا، وبك نحيا، وبك نموت، وإليك النشور', 1, 5000),
+  _d(_sayyidIstighfar, 1, 14000),
   _d('اللهم إني أصبحت أشهدك وأشهد حملة عرشك، وملائكتك وجميع خلقك، أنك أنت الله لا إله إلا أنت وحدك لا شريك لك، وأن محمدا عبدك ورسولك',
-      4, 15000),
+      4, 11000),
   _d('اللهم ما أصبح بي من نعمة أو بأحد من خلقك فمنك وحدك لا شريك لك، فلك الحمد ولك الشكر',
-      1, 11000),
-  _d(_afini, 3, 8000),
-  _d(_kufr, 3, 7000),
-  _d(_hasbi, 7, 7000),
-  _d(_afw, 1, 22000),
-  _d(_alimGhayb, 1, 15000),
-  _d(_bismillah, 3, 7000),
-  _d(_raditu, 3, 7000),
-  _d(_yaHayy, 1, 7000),
+      1, 7000),
+  _d(_afini, 3, 6000),
+  _d(_kufr, 3, 5000),
+  _d(_hasbi, 7, 5000),
+  _d(_afw, 1, 16000),
+  _d(_alimGhayb, 1, 13000),
+  _d(_bismillah, 3, 5000),
+  _d(_raditu, 3, 5000),
+  _d(_yaHayy, 1, 6000),
   _d('أصبحنا وأصبح الملك لله رب العالمين، اللهم إني أسألك خير هذا اليوم: فتحه، ونصره، ونوره، وبركته، وهداه، وأعوذ بك من شر ما فيه وشر ما بعده',
-      1, 13000),
+      1, 11000),
   _d('أصبحنا على فطرة الإسلام، وعلى كلمة الإخلاص، وعلى دين نبينا محمد - صلى الله عليه وسلم -، وعلى ملة أبينا إبراهيم، حنيفا مسلما وما كان من المشركين',
-      1, 13000),
+      1, 11000),
   _d('سبحان الله وبحمده، عدد خلقه، ورضا نفسه، وزنة عرشه، ومداد كلماته', 3,
-      7000),
-  _d('اللهم إني أسألك علما نافعا، ورزقا طيبا، وعملا متقبلا', 1, 6000),
+      5000),
+  _d('اللهم إني أسألك علما نافعا، ورزقا طيبا، وعملا متقبلا', 1, 4000),
   _d(_subhan, 100, 1250),
-  _d(_astaghfir, 100, 2000),
-  _d(_tahlil, 100, 5000),
+  _d(_astaghfir, 100, 1500),
+  _d(_tahlil, 100, 4000),
   const DailyDhikr(
       text: _salawat,
       repetitions: 1,
@@ -107,34 +114,34 @@ final morningAdhkarProgramme = List<DailyDhikr>.unmodifiable([
 ]);
 
 final eveningAdhkarProgramme = List<DailyDhikr>.unmodifiable([
-  _d(_ayatAlKursi, 1, 28000),
-  _d(_ikhlas, 3, 10000),
-  _d(_falaq, 3, 12000),
-  _d(_nas, 3, 13000),
+  _d(_ayatAlKursi, 1, 22000),
+  _d(_ikhlas, 3, 8000),
+  _d(_falaq, 3, 9000),
+  _d(_nas, 3, 9000),
   _d('أمسينا وأمسى الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير، رب أسألك خير ما في هذه الليلة وخير ما بعدها، وأعوذ بك من شر ما في هذه الليلة وشر ما بعدها، رب أعوذ بك من الكسل وسوء الكبر، رب أعوذ بك من عذاب في النار وعذاب في القبر',
-      1, 23000),
-  _d('اللهم بك أمسينا، وبك أصبحنا، وبك نحيا، وبك نموت، وإليك المصير', 1, 7000),
-  _d(_sayyidIstighfar, 1, 17000),
+      1, 20000),
+  _d('اللهم بك أمسينا، وبك أصبحنا، وبك نحيا، وبك نموت، وإليك المصير', 1, 5000),
+  _d(_sayyidIstighfar, 1, 14000),
   _d('اللهم إني أمسيت أشهدك وأشهد حملة عرشك، وملائكتك وجميع خلقك، أنك أنت الله لا إله إلا أنت وحدك لا شريك لك، وأن محمدا عبدك ورسولك',
-      4, 15000),
+      4, 11000),
   _d('اللهم ما أمسى بي من نعمة أو بأحد من خلقك فمنك وحدك لا شريك لك، فلك الحمد ولك الشكر',
-      1, 11000),
-  _d(_afini, 3, 8000),
-  _d(_kufr, 3, 7000),
-  _d(_hasbi, 7, 7000),
-  _d('أعوذ بكلمات الله التامات من شر ما خلق', 3, 5000),
-  _d(_afw, 1, 22000),
-  _d(_alimGhayb, 1, 15000),
-  _d(_bismillah, 3, 7000),
-  _d(_raditu, 3, 7000),
-  _d(_yaHayy, 1, 7000),
+      1, 7000),
+  _d(_afini, 3, 6000),
+  _d(_kufr, 3, 5000),
+  _d(_hasbi, 7, 5000),
+  _d('أعوذ بكلمات الله التامات من شر ما خلق', 3, 3000),
+  _d(_afw, 1, 16000),
+  _d(_alimGhayb, 1, 13000),
+  _d(_bismillah, 3, 5000),
+  _d(_raditu, 3, 5000),
+  _d(_yaHayy, 1, 6000),
   _d('أمسينا وأمسى الملك لله رب العالمين، اللهم إني أسألك خير هذه الليلة: فتحها، ونصرها، ونورها، وبركتها، وهداها، وأعوذ بك من شر ما فيها وشر ما بعدها',
-      1, 13000),
+      1, 11000),
   _d('أمسينا على فطرة الإسلام، وعلى كلمة الإخلاص، وعلى دين نبينا محمد - صلى الله عليه وسلم -، وعلى ملة أبينا إبراهيم، حنيفا مسلما وما كان من المشركين',
-      1, 13000),
+      1, 11000),
   _d(_subhan, 100, 1250),
-  _d(_astaghfir, 100, 2000),
-  _d(_tahlil, 100, 5000),
+  _d(_astaghfir, 100, 1500),
+  _d(_tahlil, 100, 4000),
   const DailyDhikr(
       text: _salawat,
       repetitions: 1,
@@ -145,9 +152,12 @@ final eveningAdhkarProgramme = List<DailyDhikr>.unmodifiable([
 Duration dailyAdhkarProgrammeDuration(List<DailyDhikr> programme) =>
     programme.fold(Duration.zero, (sum, entry) => sum + entry.totalDuration);
 
-/// Total on-screen time, including the five-second title introduction.
+/// Includes all entry/exit motion, in addition to the full reading intervals.
 Duration dailyAdhkarScreenDuration(List<DailyDhikr> programme) =>
-    dailyAdhkarIntroDuration + dailyAdhkarProgrammeDuration(programme);
+    dailyAdhkarIntroDuration +
+    programme.fold(Duration.zero, (sum, entry) => sum + entry.screenDuration);
+
+enum DailyDhikrStage { entering, reading, exiting }
 
 /// Where the screen is at [elapsed] since the start of the introduction.
 class DailyAdhkarPosition {
@@ -158,6 +168,8 @@ class DailyAdhkarPosition {
     this.repetition = 0,
     this.entryElapsed = Duration.zero,
     this.repetitionElapsed = Duration.zero,
+    this.stage = DailyDhikrStage.reading,
+    this.motionProgress = 1,
   });
 
   final bool intro;
@@ -168,6 +180,8 @@ class DailyAdhkarPosition {
   final int repetition;
   final Duration entryElapsed;
   final Duration repetitionElapsed;
+  final DailyDhikrStage stage;
+  final double motionProgress;
 }
 
 DailyAdhkarPosition dailyAdhkarPositionAt(
@@ -178,9 +192,17 @@ DailyAdhkarPosition dailyAdhkarPositionAt(
   var remaining = elapsed - dailyAdhkarIntroDuration;
   for (var index = 0; index < programme.length; index++) {
     final entry = programme[index];
-    if (remaining < entry.totalDuration) {
+    if (remaining < entry.screenDuration) {
+      final readingElapsed = remaining - dailyDhikrEntranceDuration;
+      final entering = readingElapsed.isNegative;
+      final exiting = readingElapsed >= entry.totalDuration;
+      final safeReading = entering
+          ? Duration.zero
+          : exiting
+              ? entry.totalDuration - const Duration(microseconds: 1)
+              : readingElapsed;
       final repetitionIndex =
-          remaining.inMilliseconds ~/ entry.repetitionMilliseconds;
+          safeReading.inMilliseconds ~/ entry.repetitionMilliseconds;
       return DailyAdhkarPosition._(
         intro: false,
         finished: false,
@@ -188,11 +210,23 @@ DailyAdhkarPosition dailyAdhkarPositionAt(
         repetition: repetitionIndex + 1,
         entryElapsed: remaining,
         repetitionElapsed: Duration(
-            milliseconds: remaining.inMilliseconds -
+            milliseconds: safeReading.inMilliseconds -
                 repetitionIndex * entry.repetitionMilliseconds),
+        stage: entering
+            ? DailyDhikrStage.entering
+            : exiting
+                ? DailyDhikrStage.exiting
+                : DailyDhikrStage.reading,
+        motionProgress: entering
+            ? remaining.inMicroseconds /
+                dailyDhikrEntranceDuration.inMicroseconds
+            : exiting
+                ? (readingElapsed - entry.totalDuration).inMicroseconds /
+                    dailyDhikrExitDuration.inMicroseconds
+                : 1,
       );
     }
-    remaining -= entry.totalDuration;
+    remaining -= entry.screenDuration;
   }
   return const DailyAdhkarPosition._(intro: false, finished: true);
 }

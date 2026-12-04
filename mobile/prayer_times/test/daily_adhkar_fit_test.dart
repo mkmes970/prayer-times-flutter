@@ -116,7 +116,7 @@ void main() {
               image.dispose();
             });
           }
-          elapsed += entry.totalDuration;
+          elapsed += entry.screenDuration;
         }
       }
     }

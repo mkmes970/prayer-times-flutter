@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prayer_times/models/app_data.dart';
 import 'package:prayer_times/models/app_settings.dart';
+import 'package:prayer_times/models/daily_adhkar_programme.dart';
 import 'package:prayer_times/models/prayer_schedule.dart';
 import 'package:prayer_times/services/local_repository.dart';
 import 'package:prayer_times/state/prayer_controller.dart';
@@ -133,9 +134,12 @@ void main() {
         controller.activePrayerScreen(DateTime(2026, 6, 10, 5, 28))!;
     expect(morning.phase, PrayerScreenPhase.morningAdhkar);
     expect(morning.startsAt, DateTime(2026, 6, 10, 5, 28));
-    expect(morning.endsAt, DateTime(2026, 6, 10, 5, 50, 54));
     expect(
-      controller.activePrayerScreen(DateTime(2026, 6, 10, 5, 50, 54)),
+        morning.endsAt,
+        morning.startsAt
+            .add(dailyAdhkarScreenDuration(morningAdhkarProgramme)));
+    expect(
+      controller.activePrayerScreen(morning.endsAt),
       isNull,
     );
 
@@ -147,7 +151,10 @@ void main() {
         controller.activePrayerScreen(DateTime(2026, 6, 10, 16, 1))!;
     expect(evening.phase, PrayerScreenPhase.eveningAdhkar);
     expect(evening.startsAt, DateTime(2026, 6, 10, 16, 1));
-    expect(evening.endsAt, DateTime(2026, 6, 10, 16, 23, 42));
+    expect(
+        evening.endsAt,
+        evening.startsAt
+            .add(dailyAdhkarScreenDuration(eveningAdhkarProgramme)));
 
     final disabled = _controller({
       '2026-06-10': _times(),

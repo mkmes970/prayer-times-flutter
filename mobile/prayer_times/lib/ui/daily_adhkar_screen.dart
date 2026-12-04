@@ -337,7 +337,11 @@ class _ReadingView extends StatelessWidget {
                 SizedBox(
                   height: footerHeight,
                   child: entry.salawat
-                      ? _SalawatFrames(unit: unit)
+                      ? _DhikrMotion(
+                          entryIndex: entryIndex,
+                          position: position,
+                          child: _SalawatFrames(unit: unit),
+                        )
                       : Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           textDirection: TextDirection.rtl,
@@ -378,16 +382,16 @@ class _DhikrText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // One brief flash at the start of reading two only; the text stays whole.
+    // A short, gentle dip marks every new reading; never flash the background.
     var opacity = 1.0;
-    if (position.repetition == 2) {
-      const flash = 420;
+    if (position.repetition > 1 && position.stage == DailyDhikrStage.reading) {
+      final flash = dailyDhikrFlashDuration.inMilliseconds;
       final t = position.repetitionElapsed.inMilliseconds;
       if (t < flash) {
         final phase = t / flash;
         opacity = phase < .4
-            ? 1 - .85 * Curves.easeIn.transform(phase / .4)
-            : .15 + .85 * Curves.easeOut.transform((phase - .4) / .6);
+            ? 1 - .65 * Curves.easeIn.transform(phase / .4)
+            : .35 + .65 * Curves.easeOut.transform((phase - .4) / .6);
       }
     }
     return LayoutBuilder(builder: (context, constraints) {
@@ -407,22 +411,9 @@ class _DhikrText extends StatelessWidget {
       final bodyArea = Size(area.width, area.height - basmalaHeight - gap);
       final fontSize =
           fitDhikrFontSize(text, style, bodyArea, max: bodyArea.height * .44);
-      final progress =
-          (position.entryElapsed.inMilliseconds / 550).clamp(0.0, 1.0);
-      // A quick fall followed by exactly two diminishing rebounds. The travel
-      // stays inside the breathing room reserved above/below the full text.
-      final double bounce;
-      if (progress < .48) {
-        bounce = 1 - math.pow(progress / .48, 2).toDouble();
-      } else if (progress < .8) {
-        bounce = .24 * math.sin(math.pi * (progress - .48) / .32);
-      } else {
-        bounce = .08 * math.sin(math.pi * (progress - .8) / .2);
-      }
-      final offset = -constraints.maxHeight * .055 * bounce;
-      return Transform.translate(
-        key: const ValueKey('daily-dhikr-entrance'),
-        offset: Offset(0, offset),
+      return _DhikrMotion(
+        entryIndex: entryIndex,
+        position: position,
         child: Center(
           child: SizedBox(
             key: const ValueKey('daily-dhikr-reading-area'),
@@ -430,6 +421,7 @@ class _DhikrText extends StatelessWidget {
             height: area.height,
             child: Opacity(
               opacity: opacity,
+              key: const ValueKey('daily-dhikr-flash'),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -470,6 +462,48 @@ class _DhikrText extends StatelessWidget {
               ),
             ),
           ),
+        ),
+      );
+    });
+  }
+}
+
+/// Clip motion to the reading area so it never crosses the clock or counters.
+/// Physical directions (not RTL-relative): right, left, bottom, top.
+class _DhikrMotion extends StatelessWidget {
+  const _DhikrMotion({
+    required this.entryIndex,
+    required this.position,
+    required this.child,
+  });
+
+  final int entryIndex;
+  final DailyAdhkarPosition position;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, constraints) {
+      const directions = [
+        Offset(1, 0),
+        Offset(-1, 0),
+        Offset(0, 1),
+        Offset(0, -1),
+      ];
+      final exiting = position.stage == DailyDhikrStage.exiting;
+      final direction = directions[(entryIndex + (exiting ? 1 : 0)) % 4];
+      final progress = position.motionProgress.clamp(0.0, 1.0);
+      final distance = position.stage == DailyDhikrStage.reading
+          ? 0.0
+          : exiting
+              ? Curves.easeInCubic.transform(progress)
+              : 1 - Curves.easeOutCubic.transform(progress);
+      return ClipRect(
+        child: Transform.translate(
+          key: const ValueKey('daily-dhikr-entrance'),
+          offset: Offset(direction.dx * constraints.maxWidth * distance,
+              direction.dy * constraints.maxHeight * distance),
+          child: child,
         ),
       );
     });
