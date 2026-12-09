@@ -1,0 +1,29 @@
+kind = "video"
+videoAspectRatio = "16:9"
+previewPath = "/prayer-times-ad/"
+title = "إعلان تطبيق مواقيت الصلاة"
+description = "مقطع إعلاني متحرك للتعريف بتطبيق مواقيت الصلاة المحلي للمساجد، جاهز للمعاينة والتصدير والنشر على المنصات الاجتماعية."
+version = "1.0.0"
+id = "artifacts/prayer-times-ad"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/prayer-times-ad/" ]
+localPort = 21346
+
+[services.development]
+run = "pnpm --filter @workspace/prayer-times-ad run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/prayer-times-ad", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/prayer-times-ad/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "21346"
+BASE_PATH = "/prayer-times-ad/"

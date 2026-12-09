@@ -1,0 +1,96 @@
+@import url('https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap');
+@import 'tailwindcss';
+
+:root {
+  --color-primary: #153d32;
+  --color-secondary: #a18c66;
+  --color-accent: #c9ad76;
+  --color-bg-light: #f6f4ec;
+  --color-bg-dark: #102f28;
+  --color-bg-muted: #e6e8dc;
+  --color-text-primary: #173c32;
+  --color-text-secondary: #66736a;
+  --color-text-muted: #a5a799;
+  --color-text-inverse: #f7f4e8;
+  --color-success: #587968;
+  --color-warning: #c7a75d;
+  --color-error: #a94335;
+  --font-display: 'Amiri', serif;
+  --font-body: 'IBM Plex Sans Arabic', sans-serif;
+  --font-mono: 'IBM Plex Sans Arabic', sans-serif;
+}
+
+@theme inline {
+  --color-primary: var(--color-primary);
+  --color-secondary: var(--color-secondary);
+  --color-accent: var(--color-accent);
+  --color-bg-light: var(--color-bg-light);
+  --color-bg-dark: var(--color-bg-dark);
+  --color-bg-muted: var(--color-bg-muted);
+  --color-text-primary: var(--color-text-primary);
+  --color-text-secondary: var(--color-text-secondary);
+  --color-text-muted: var(--color-text-muted);
+  --color-text-inverse: var(--color-text-inverse);
+  --color-success: var(--color-success);
+  --color-warning: var(--color-warning);
+  --color-error: var(--color-error);
+  --font-display: var(--font-display);
+  --font-body: var(--font-body);
+  --font-mono: var(--font-mono);
+}
+
+* { box-sizing: border-box; }
+html, body, #root { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+body {
+  background: var(--color-bg-dark);
+  color: var(--color-text-inverse);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: geometricPrecision;
+}
+
+.video-media-frame {
+  box-sizing: border-box;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  width: 100%;
+}
+.video-media-frame > :is(img, video) {
+  display: block;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  width: 100%;
+}
+.video-media-frame[data-media-fit='contain'] > :is(img, video) { object-fit: contain; }
+.video-media-frame[data-media-position='top'] > :is(img, video) { object-position: top; }
+.video-media-frame[data-media-position='right'] > :is(img, video) { object-position: right; }
+.video-media-frame[data-media-position='bottom'] > :is(img, video) { object-position: bottom; }
+.video-media-frame[data-media-position='left'] > :is(img, video) { object-position: left; }
+
+.scene {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  direction: rtl;
+}
+.arabic-display {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+}
+.arabic-body { font-family: var(--font-body); }
+.filigree {
+  border: 1px solid rgba(201, 173, 118, .78);
+  outline: 1px solid rgba(201, 173, 118, .28);
+  outline-offset: .75vmin;
+}
+.grain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: .14;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.17'/%3E%3C/svg%3E");
+}
