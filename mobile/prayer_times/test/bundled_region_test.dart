@@ -74,6 +74,7 @@ void main() {
       'مواقيت الصلاة لقرية تل الذهب',
       'مواقيت الصلاة لقرية ذربان',
       'مواقيت الصلاة لقضاء الشرقاط',
+      'أوقات الصلاة لقرية شريعة',
     ]);
     expect(
         regions.map((region) => region.id).toSet(), hasLength(regions.length));

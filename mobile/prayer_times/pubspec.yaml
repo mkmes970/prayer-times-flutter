@@ -56,6 +56,7 @@ flutter:
     - assets/data/tal-al-dhahab-prayer-times.json
     - assets/data/dhirban-prayer-times.json
     - assets/data/sharqat-prayer-times.json
+    - assets/data/sharia-prayer-times.json
     - assets/data/dua-ticker.json
     - assets/data/post-prayer-adhkar.json
     - assets/data/dashboard-hadiths.json

@@ -21,6 +21,7 @@ const bundledScheduleAssets = [
   'assets/data/tal-al-dhahab-prayer-times.json',
   'assets/data/dhirban-prayer-times.json',
   'assets/data/sharqat-prayer-times.json',
+  'assets/data/sharia-prayer-times.json',
 ];
 
 Future<List<PrayerRegion>> loadBundledSchedules() async {
