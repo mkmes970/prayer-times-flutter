@@ -105,7 +105,7 @@ final morningAdhkarProgramme = List<DailyDhikr>.unmodifiable([
   _d('اللهم إني أسألك علما نافعا، ورزقا طيبا، وعملا متقبلا', 1, 4000),
   _d(_subhan, 100, 1250),
   _d(_astaghfir, 100, 1500),
-  _d(_tahlil, 100, 4000),
+  _d(_tahlil, 100, 5000),
   const DailyDhikr(
       text: _salawat,
       repetitions: 1,
@@ -141,7 +141,7 @@ final eveningAdhkarProgramme = List<DailyDhikr>.unmodifiable([
       1, 11000),
   _d(_subhan, 100, 1250),
   _d(_astaghfir, 100, 1500),
-  _d(_tahlil, 100, 4000),
+  _d(_tahlil, 100, 5000),
   const DailyDhikr(
       text: _salawat,
       repetitions: 1,

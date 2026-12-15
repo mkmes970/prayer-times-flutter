@@ -27,7 +27,7 @@ void main() {
       4000,
       1250,
       1500,
-      4000,
+      5000,
       60000,
     ]);
     expect(eveningAdhkarProgramme.map((e) => e.repetitionMilliseconds), [
@@ -53,7 +53,7 @@ void main() {
       11000,
       1250,
       1500,
-      4000,
+      5000,
       60000,
     ]);
     expect(morningAdhkarProgramme.map((e) => e.repetitions), [
