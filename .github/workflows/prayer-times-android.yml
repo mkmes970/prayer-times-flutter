@@ -119,6 +119,16 @@ jobs:
           aab_path="mobile/prayer_times/build/app/outputs/bundle/release/app-release.aab"
           apk_path="mobile/prayer_times/build/app/outputs/flutter-apk/app-release.apk"
           keystore_path="mobile/prayer_times/android/app/release-upload.jks"
+          aapt_path="$(find "$ANDROID_HOME/build-tools" -maxdepth 2 -type f -name aapt \
+            | sort -V | tail -n 1)"
+          if [[ -z "$aapt_path" ]]; then
+            echo "::error::Android aapt was not found in the installed build tools."
+            exit 1
+          fi
+          "$aapt_path" dump badging "$apk_path" > "$RUNNER_TEMP/apk-manifest.txt"
+          grep -q "package: name='com.marwan.prayertimes' versionCode='2'" \
+            "$RUNNER_TEMP/apk-manifest.txt"
+          grep -q "targetSdkVersion:'36'" "$RUNNER_TEMP/apk-manifest.txt"
           jarsigner -verify -certs "$aab_path" > "$RUNNER_TEMP/aab-signature.txt" 2>&1
           grep -qi "jar verified" "$RUNNER_TEMP/aab-signature.txt"
           keytool -list -v -storetype JKS -keystore "$keystore_path" \
