@@ -131,7 +131,9 @@ jobs:
             exit 1
           fi
           "$apksigner_path" verify --verbose --print-certs "$apk_path" \
-            > "$RUNNER_TEMP/apk-signature.txt"
+            > "$RUNNER_TEMP/apk-signature.txt" 2>&1
+          grep -E 'Signer #[0-9]+ certificate (DN|SHA-256 digest):' \
+            "$RUNNER_TEMP/apk-signature.txt"
           normalize_keytool_fingerprint() {
             sed -n '/SHA256/ { s/.*: //; s/://g; s/[[:space:]]//g; p; q; }' "$1"
           }
@@ -139,6 +141,9 @@ jobs:
           bundle_fingerprint="$(normalize_keytool_fingerprint "$RUNNER_TEMP/bundle-certificate.txt" | tr '[:upper:]' '[:lower:]')"
           apk_fingerprint="$(awk -F': ' '/Signer #1 certificate SHA-256 digest:/ { print $2; exit }' \
             "$RUNNER_TEMP/apk-signature.txt" | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')"
+          printf 'Release keystore SHA-256: %s\n' "$keystore_fingerprint"
+          printf 'AAB signer SHA-256: %s\n' "$bundle_fingerprint"
+          printf 'APK signer SHA-256: %s\n' "$apk_fingerprint"
           if [[ -z "$keystore_fingerprint" || "$keystore_fingerprint" != "$bundle_fingerprint" ]]; then
             echo "::error::The AAB certificate does not match the release upload keystore."
             exit 1
