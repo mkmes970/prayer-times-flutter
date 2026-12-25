@@ -1,4 +1,4 @@
-package com.example.prayer_times
+package com.marwan.prayertimes
 
 import android.content.BroadcastReceiver
 import android.content.Context

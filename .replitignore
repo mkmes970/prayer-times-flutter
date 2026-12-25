@@ -7,3 +7,8 @@ mobile/prayer_times/.dart_tool
 mobile/prayer_times/build
 mobile/prayer_times/android/.gradle
 generated-artifacts
+
+# Android signing files must stay out of deploy images.
+*.jks
+*.keystore
+key.properties

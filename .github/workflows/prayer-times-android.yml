@@ -69,6 +69,26 @@ jobs:
         run: flutter config --android-sdk "$ANDROID_HOME"
       - name: Generate Android platform files
         run: bash scripts/bootstrap-prayer-times-android.sh
+      - name: Configure release upload signing
+        env:
+          ANDROID_UPLOAD_KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+          ANDROID_UPLOAD_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$ANDROID_UPLOAD_KEYSTORE_BASE64" || -z "$ANDROID_UPLOAD_PASSWORD" ]]; then
+            echo "::error::Add ANDROID_UPLOAD_KEYSTORE_BASE64 and ANDROID_UPLOAD_KEY_PASSWORD repository secrets before building release packages."
+            exit 1
+          fi
+          keystore_path="$GITHUB_WORKSPACE/mobile/prayer_times/android/app/release-upload.jks"
+          install -d "$(dirname "$keystore_path")"
+          printf '%s' "$ANDROID_UPLOAD_KEYSTORE_BASE64" | base64 --decode > "$keystore_path"
+          chmod 600 "$keystore_path"
+          {
+            printf 'ANDROID_UPLOAD_KEYSTORE_PATH=%s\n' "$keystore_path"
+            printf 'ANDROID_UPLOAD_KEY_ALIAS=prayer-times-upload\n'
+            printf 'ANDROID_UPLOAD_STORE_PASSWORD=%s\n' "$ANDROID_UPLOAD_PASSWORD"
+            printf 'ANDROID_UPLOAD_KEY_PASSWORD=%s\n' "$ANDROID_UPLOAD_PASSWORD"
+          } >> "$GITHUB_ENV"
       - name: Get Flutter packages
         working-directory: mobile/prayer_times
         run: flutter pub get --enforce-lockfile
@@ -86,6 +106,28 @@ jobs:
       - name: Build release App Bundle
         working-directory: mobile/prayer_times
         run: flutter build appbundle --release --no-pub
+      - name: Verify release App Bundle signature
+        env:
+          ANDROID_UPLOAD_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          aab_path="mobile/prayer_times/build/app/outputs/bundle/release/app-release.aab"
+          keystore_path="mobile/prayer_times/android/app/release-upload.jks"
+          jarsigner -verify -certs "$aab_path" > "$RUNNER_TEMP/aab-signature.txt" 2>&1
+          grep -qi "jar verified" "$RUNNER_TEMP/aab-signature.txt"
+          keytool -list -v -storetype JKS -keystore "$keystore_path" \
+            -alias prayer-times-upload -storepass:env ANDROID_UPLOAD_PASSWORD \
+            > "$RUNNER_TEMP/upload-certificate.txt"
+          keytool -printcert -jarfile "$aab_path" > "$RUNNER_TEMP/bundle-certificate.txt"
+          normalize_fingerprint() {
+            sed -n '/SHA256/ { s/.*: //; s/://g; s/[[:space:]]//g; p; q; }' "$1"
+          }
+          keystore_fingerprint="$(normalize_fingerprint "$RUNNER_TEMP/upload-certificate.txt")"
+          bundle_fingerprint="$(normalize_fingerprint "$RUNNER_TEMP/bundle-certificate.txt")"
+          if [[ -z "$keystore_fingerprint" || "$keystore_fingerprint" != "$bundle_fingerprint" ]]; then
+            echo "::error::The AAB certificate does not match the release upload keystore."
+            exit 1
+          fi
       - name: Upload Android packages
         uses: actions/upload-artifact@v4
         with:

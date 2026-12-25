@@ -1,4 +1,4 @@
-package com.example.prayer_times
+package com.marwan.prayertimes
 
 import android.app.Notification
 import android.app.NotificationChannel
