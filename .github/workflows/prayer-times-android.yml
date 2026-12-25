@@ -45,6 +45,11 @@ jobs:
             echo "::error::Android command-line tools are missing from $sdk_root."
             exit 1
           fi
+          sdkmanager="$sdk_root/cmdline-tools/latest/bin/sdkmanager"
+          if [[ ! -d "$sdk_root/platforms/android-36" || ! -d "$sdk_root/build-tools/36.0.0" ]]; then
+            yes | "$sdkmanager" --licenses >/dev/null
+            "$sdkmanager" "platforms;android-36" "build-tools;36.0.0"
+          fi
           {
             printf 'ANDROID_HOME=%s\n' "$sdk_root"
             printf 'ANDROID_SDK_ROOT=%s\n' "$sdk_root"
