@@ -34,15 +34,15 @@ android {
 
     defaultConfig {
         applicationId = "com.marwan.prayertimes"
-        minSdk = flutter.minSdkVersion
+        minSdk = 24
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
 
     signingConfigs {
-        if (releaseSigningConfigured) {
-            create("release") {
+        create("release") {
+            if (releaseSigningConfigured) {
                 storeFile = uploadStoreFile
                 storePassword = uploadStorePassword
                 keyAlias = uploadKeyAlias
@@ -53,23 +53,20 @@ android {
 
     buildTypes {
         getByName("release") {
-            // Never fall back to the debug certificate for a release package.
-            signingConfig =
-                if (releaseSigningConfigured) signingConfigs.getByName("release") else null
+            // Always bind release builds to the upload key; never use the debug certificate.
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 }
 
-tasks.configureEach {
-    if (name == "assembleRelease" || name == "bundleRelease") {
-        doFirst {
-            if (!releaseSigningConfigured) {
-                throw GradleException(
-                    "Release signing is not configured. Provide the upload keystore and " +
-                        "ANDROID_UPLOAD_* environment variables before building a release.",
-                )
-            }
-        }
+gradle.taskGraph.whenReady {
+    val releaseBuildRequested =
+        allTasks.any { it.name == "assembleRelease" || it.name == "bundleRelease" }
+    if (releaseBuildRequested && !releaseSigningConfigured) {
+        throw GradleException(
+            "Release signing is not configured. Provide the upload keystore and " +
+                "ANDROID_UPLOAD_* environment variables before building a release.",
+        )
     }
 }
 
