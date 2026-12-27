@@ -35,9 +35,13 @@ void main() {
         const ValueKey('settings-section:صلاة التراويح والقيام في رمضان'));
     await tester.scrollUntilVisible(section, 350,
         scrollable: find.byType(Scrollable).first);
-    Future<void> reveal(String key) =>
-        tester.scrollUntilVisible(find.byKey(ValueKey(key)), 150,
-            maxScrolls: 60, scrollable: find.byType(Scrollable).first);
+    Future<void> reveal(String key) async {
+      final target = find.byKey(ValueKey(key));
+      await tester.scrollUntilVisible(target, 150,
+          maxScrolls: 60, scrollable: find.byType(Scrollable).first);
+      await tester.ensureVisible(target);
+      await tester.pumpAndSettle();
+    }
     await reveal('ramadan-taraweeh-toggle');
     await tester.tap(find.byKey(const ValueKey('ramadan-taraweeh-toggle')));
     await tester.pumpAndSettle();
