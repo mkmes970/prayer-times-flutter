@@ -237,6 +237,7 @@ class PrayerController extends ChangeNotifier {
   Future<void> _persist({
     bool allowCorruptStoreReplacement = false,
     bool requestAdhanPermissions = false,
+    bool syncSilentMode = false,
   }) async {
     if (_loadFailed && !allowCorruptStoreReplacement) {
       throw StateError(
@@ -257,7 +258,9 @@ class PrayerController extends ChangeNotifier {
     await _syncAdhanSchedule(
       requestPermissions: requestAdhanPermissions,
     );
-    await _syncSilentModeSchedule();
+    if (settings.silentModeEnabled || syncSilentMode) {
+      await _syncSilentModeSchedule(force: syncSilentMode);
+    }
   }
 
   Future<void> _applyDisplaySettings() async {
@@ -504,8 +507,12 @@ class PrayerController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> _syncSilentModeSchedule() async {
+  Future<void> _syncSilentModeSchedule({bool force = false}) async {
     if (!_silentModeService.isSupported) {
+      _silentModeError = null;
+      return;
+    }
+    if (!settings.silentModeEnabled && !force) {
       _silentModeError = null;
       return;
     }
@@ -755,11 +762,11 @@ class PrayerController extends ChangeNotifier {
       settings: settings.copyWith(silentModeEnabled: enabled),
     );
     try {
-      await _persist();
+      await _persist(syncSilentMode: true);
       if (enabled && _silentModeError != null) {
         final error = _silentModeError!;
         _data = previous;
-        await _persist();
+        await _persist(syncSilentMode: true);
         throw StateError(error);
       }
     } catch (_) {
