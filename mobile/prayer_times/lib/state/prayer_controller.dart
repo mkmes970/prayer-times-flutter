@@ -510,6 +510,7 @@ class PrayerController extends ChangeNotifier {
       return;
     }
 
+    final previousError = _silentModeError;
     try {
       final hasEvents =
           await _silentModeService.synchronize(_data, now: _deviceNow());
@@ -517,20 +518,26 @@ class PrayerController extends ChangeNotifier {
           ? 'اختر منطقة تحتوي على مواقيت مسجلة لتشغيل الصامت تلقائيًا.'
           : null;
     } on PlatformException catch (error) {
-      _silentModeError = switch (error.code) {
-        'silent_mode_permission_required' =>
-          'اسمح للتطبيق بالتحكم بوضع عدم الإزعاج من إعدادات Android.',
-        'silent_exact_alarm_permission_required' =>
-          'اسمح للتطبيق بالتنبيهات الدقيقة ليحوّل الهاتف إلى الصامت في وقت الإقامة.',
-        _ => 'تعذر جدولة وضع الصامت: ${error.message ?? error.code}',
-      };
+      _silentModeError = settings.silentModeEnabled
+          ? switch (error.code) {
+              'silent_mode_permission_required' =>
+                'اسمح للتطبيق بالتحكم بوضع عدم الإزعاج من إعدادات Android.',
+              'silent_exact_alarm_permission_required' =>
+                'اسمح للتطبيق بالتنبيهات الدقيقة ليحوّل الهاتف إلى الصامت في وقت الإقامة.',
+              _ => 'تعذر جدولة وضع الصامت: ${error.message ?? error.code}',
+            }
+          : null;
     } on MissingPluginException {
-      _silentModeError =
-          'نسخة Android الحالية لا تتضمن ميزة الصامت التلقائي؛ أنشئ APK محدثًا.';
+      _silentModeError = settings.silentModeEnabled
+          ? 'نسخة Android الحالية لا تتضمن ميزة الصامت التلقائي؛ أنشئ APK محدثًا.'
+          : null;
     } catch (error) {
-      _silentModeError = 'تعذر تجهيز مواعيد الصامت: $error';
+      _silentModeError =
+          settings.silentModeEnabled ? 'تعذر تجهيز مواعيد الصامت: $error' : null;
     }
-    notifyListeners();
+    if (previousError != _silentModeError) {
+      notifyListeners();
+    }
   }
 
   Future<void> _syncPrayerSummaryNotification() async {
