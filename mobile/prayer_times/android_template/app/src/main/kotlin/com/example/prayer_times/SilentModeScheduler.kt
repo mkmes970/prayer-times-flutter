@@ -22,7 +22,7 @@ internal object SilentModeScheduler {
     private const val KEY_EVENTS = "events"
     private const val KEY_VERSION = "version"
     private const val KEY_OWNS_SILENCE = "owns_silence"
-    private const val KEY_PREVIOUS_RINGER_MODE = "previous_ringer_mode"
+    private const val REQUEST_OPEN_APP = 5341
     private val allowedPrayerIds =
         setOf("fajrSecond", "dhuhr", "asr", "maghrib", "isha")
     private val alarmUri = Uri.parse("prayer-times://silent-mode/next")
@@ -85,13 +85,21 @@ internal object SilentModeScheduler {
             },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
+        val openApp = PendingIntent.getActivity(
+            context,
+            REQUEST_OPEN_APP,
+            context.packageManager.getLaunchIntentForPackage(context.packageName)
+                ?: Intent(),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
         return try {
             val manager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, operation)
-            } else {
-                manager.setExact(AlarmManager.RTC_WAKEUP, next, operation)
-            }
+            // Alarm-clock boundaries receive Android's highest exact-alarm priority
+            // while the phone is idle or the screen is locked.
+            manager.setAlarmClock(
+                AlarmManager.AlarmClockInfo(next, openApp),
+                operation,
+            )
             true
         } catch (error: SecurityException) {
             Log.e("PrayerSilentMode", "Exact silent-mode alarm permission is unavailable.", error)
@@ -136,10 +144,14 @@ internal object SilentModeScheduler {
                 return
             }
             val currentMode = audio.ringerMode
-            if (currentMode == AudioManager.RINGER_MODE_SILENT) return
+            if (currentMode == AudioManager.RINGER_MODE_SILENT) {
+                // The configured window ends in normal ring mode even if the phone
+                // was already silent when the window began.
+                preferences.edit().putBoolean(KEY_OWNS_SILENCE, true).commit()
+                return
+            }
 
             preferences.edit()
-                .putInt(KEY_PREVIOUS_RINGER_MODE, currentMode)
                 .putBoolean(KEY_OWNS_SILENCE, true)
                 .commit()
             try {
@@ -160,19 +172,15 @@ internal object SilentModeScheduler {
             preferences.edit().putBoolean(KEY_OWNS_SILENCE, false).apply()
             return
         }
-        val previousMode = preferences.getInt(
-            KEY_PREVIOUS_RINGER_MODE,
-            AudioManager.RINGER_MODE_NORMAL,
-        )
         try {
-            audio.ringerMode = previousMode
-            if (audio.ringerMode == previousMode) {
+            audio.ringerMode = AudioManager.RINGER_MODE_NORMAL
+            if (audio.ringerMode == AudioManager.RINGER_MODE_NORMAL) {
                 preferences.edit().putBoolean(KEY_OWNS_SILENCE, false).apply()
             } else {
-                Log.w("PrayerSilentMode", "Android did not restore the previous ringer mode.")
+                Log.w("PrayerSilentMode", "Android did not restore normal ring mode.")
             }
         } catch (error: SecurityException) {
-            Log.e("PrayerSilentMode", "Could not restore the previous phone mode.", error)
+            Log.e("PrayerSilentMode", "Could not restore normal ring mode.", error)
         }
     }
 
