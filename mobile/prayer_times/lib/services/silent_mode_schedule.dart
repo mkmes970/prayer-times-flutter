@@ -1,5 +1,4 @@
 import '../models/app_data.dart';
-import '../models/prayer_schedule.dart';
 import '../models/ramadan_schedule.dart';
 import 'adhan_alarm_service.dart';
 import 'hijri_date.dart';
