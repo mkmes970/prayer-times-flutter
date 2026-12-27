@@ -126,7 +126,7 @@ jobs:
             exit 1
           fi
           "$aapt_path" dump badging "$apk_path" > "$RUNNER_TEMP/apk-manifest.txt"
-          grep -q "package: name='com.marwan.prayertimes' versionCode='3'" \
+          grep -q "package: name='com.marwan.prayertimes' versionCode='4'" \
             "$RUNNER_TEMP/apk-manifest.txt"
           grep -q "targetSdkVersion:'36'" "$RUNNER_TEMP/apk-manifest.txt"
           jarsigner -verify -certs "$aab_path" > "$RUNNER_TEMP/aab-signature.txt" 2>&1
