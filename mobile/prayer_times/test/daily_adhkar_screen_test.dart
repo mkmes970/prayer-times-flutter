@@ -137,13 +137,18 @@ void main() {
     tester.view.physicalSize = const Size(1280, 720);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    // Second repetition of al-Ikhlas.
-    await _show(tester, const Duration(seconds: 37));
+    // One second into al-Ikhlas's second repetition.
+    final secondIkhlasRepetition = dailyAdhkarIntroDuration +
+        morningAdhkarProgramme[0].screenDuration +
+        dailyDhikrEntranceDuration +
+        morningAdhkarProgramme[1].repetitionDuration +
+        const Duration(seconds: 1);
+    await _show(tester, secondIkhlasRepetition);
     expect(
         find.byKey(const ValueKey('daily-adhkar-intro-title')), findsNothing);
     final clock =
         tester.widget<Text>(find.byKey(const ValueKey('daily-adhkar-clock')));
-    expect(clock.data, '5:28:37');
+    expect(clock.data, '5:28:39');
     expect(find.text('2'), findsOneWidget);
     final text = _allText(tester);
     expect(text, contains(adhkarQuranPassages[1]));
