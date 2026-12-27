@@ -47,7 +47,11 @@ class SilentModeSchedule {
       for (final slot in adhanPrayerSlots) {
         final time = times[slot.id];
         if (time == null) continue;
-        final prayerMinute = PrayerTimes.parseTimeMinutes(time);
+        final match =
+            RegExp(r'^([01]\d|2[0-3]):([0-5]\d)$').firstMatch(time.trim());
+        if (match == null) continue;
+        final prayerMinute =
+            int.parse(match.group(1)!) * 60 + int.parse(match.group(2)!);
         final correctedAdhan = DateTime(
           date.year,
           date.month,
