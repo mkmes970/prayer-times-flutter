@@ -13,6 +13,7 @@ class BootReceiver : BroadcastReceiver() {
             Intent.ACTION_BOOT_COMPLETED -> {
                 AdhanAlarmScheduler.scheduleNext(context)
                 PrayerReminderScheduler.scheduleNext(context)
+                SilentModeScheduler.refreshOnHostResume(context)
                 PrayerSummaryNotificationManager.refresh(context)
                 maybeLaunchApp(context)
             }
@@ -20,9 +21,11 @@ class BootReceiver : BroadcastReceiver() {
             Intent.ACTION_TIMEZONE_CHANGED,
             Intent.ACTION_DATE_CHANGED,
             Intent.ACTION_MY_PACKAGE_REPLACED,
-            AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED -> {
+            AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED,
+            "android.app.action.NOTIFICATION_POLICY_ACCESS_GRANTED_CHANGED" -> {
                 AdhanAlarmScheduler.scheduleNext(context)
                 PrayerReminderScheduler.scheduleNext(context)
+                SilentModeScheduler.refreshOnHostResume(context)
                 PrayerSummaryNotificationManager.refresh(context)
             }
         }

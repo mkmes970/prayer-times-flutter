@@ -20,6 +20,7 @@ class MainActivity : FlutterActivity() {
     private val channelName = "com.example.prayertimes/device"
     private var pendingAdhanRequest: PendingAdhanRequest? = null
     private var pendingPrayerSummaryPermissionResult: MethodChannel.Result? = null
+    private var pendingSilentModePermissionResult: MethodChannel.Result? = null
 
     private data class PendingAdhanRequest(
         val enabled: Boolean,
@@ -49,6 +50,8 @@ class MainActivity : FlutterActivity() {
                         result.success(null)
                     }
                     "syncAdhanSchedule" -> handleAdhanSchedule(call.arguments, result)
+                    "requestSilentModePermission" -> requestSilentModePermission(result)
+                    "syncSilentModeSchedule" -> handleSilentModeSchedule(call.arguments, result)
                     "requestPrayerSummaryPermission" ->
                         requestPrayerSummaryPermission(result)
                     "arePrayerSummaryNotificationsAllowed" ->
@@ -59,6 +62,113 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        SilentModeScheduler.refreshOnHostResume(this)
+    }
+
+    private fun requestSilentModePermission(result: MethodChannel.Result) {
+        if (pendingSilentModePermissionResult != null ||
+            pendingAdhanRequest != null ||
+            pendingPrayerSummaryPermissionResult != null
+        ) {
+            result.error(
+                "request_in_progress",
+                "Another system permission request is already open.",
+                null,
+            )
+            return
+        }
+        pendingSilentModePermissionResult = result
+        if (!SilentModeScheduler.hasNotificationPolicyAccess(this)) {
+            try {
+                startActivityForResult(
+                    Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS),
+                    REQUEST_SILENT_MODE_POLICY_ACCESS,
+                )
+            } catch (error: Exception) {
+                pendingSilentModePermissionResult = null
+                result.error(
+                    "silent_mode_permission_required",
+                    "تعذر فتح إعداد إذن وضع عدم الإزعاج: ${error.message}",
+                    null,
+                )
+            }
+            return
+        }
+        requestSilentModeExactAlarmPermission()
+    }
+
+    private fun requestSilentModeExactAlarmPermission() {
+        val result = pendingSilentModePermissionResult ?: return
+        val manager = getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+            manager.canScheduleExactAlarms()
+        ) {
+            finishSilentModePermission(true)
+            return
+        }
+        try {
+            startActivityForResult(
+                Intent(
+                    Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                    Uri.parse("package:$packageName"),
+                ),
+                REQUEST_SILENT_MODE_EXACT_ALARM,
+            )
+        } catch (error: Exception) {
+            pendingSilentModePermissionResult = null
+            result.error(
+                "silent_exact_alarm_permission_required",
+                "تعذر فتح إعداد التنبيهات الدقيقة: ${error.message}",
+                null,
+            )
+        }
+    }
+
+    private fun finishSilentModePermission(granted: Boolean) {
+        val pending = pendingSilentModePermissionResult ?: return
+        pendingSilentModePermissionResult = null
+        pending.success(granted)
+    }
+
+    private fun handleSilentModeSchedule(arguments: Any?, result: MethodChannel.Result) {
+        val values = arguments as? Map<*, *>
+        if (values == null) {
+            result.error("invalid_argument", "Expected silent-mode schedule data.", null)
+            return
+        }
+        val enabled = values["enabled"] as? Boolean ?: false
+        val events = JSONArray()
+        (values["events"] as? List<*>)
+            ?.filterIsInstance<Map<*, *>>()
+            ?.forEach { event ->
+                val json = org.json.JSONObject()
+                event.forEach { (key, value) ->
+                    if (key is String && value != null) json.put(key, value)
+                }
+                events.put(json)
+            }
+        try {
+            SilentModeScheduler.sync(this, enabled, events)
+            result.success(null)
+        } catch (error: SecurityException) {
+            val code = when (error.message) {
+                "silent_mode_permission_required" -> "silent_mode_permission_required"
+                "silent_exact_alarm_permission_required" ->
+                    "silent_exact_alarm_permission_required"
+                else -> "silent_schedule_failed"
+            }
+            result.error(code, error.message, null)
+        } catch (error: Exception) {
+            result.error(
+                "silent_schedule_failed",
+                "تعذر ضبط الصامت: ${error.message ?: error.javaClass.simpleName}",
+                null,
+            )
+        }
     }
 
     private fun requestPrayerSummaryPermission(result: MethodChannel.Result) {
@@ -249,6 +359,20 @@ class MainActivity : FlutterActivity() {
     @Deprecated("Deprecated in Android, kept for exact-alarm settings callback.")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_SILENT_MODE_POLICY_ACCESS) {
+            if (!SilentModeScheduler.hasNotificationPolicyAccess(this)) {
+                finishSilentModePermission(false)
+            } else {
+                requestSilentModeExactAlarmPermission()
+            }
+            return
+        }
+        if (requestCode == REQUEST_SILENT_MODE_EXACT_ALARM) {
+            val granted = SilentModeScheduler.hasNotificationPolicyAccess(this) &&
+                SilentModeScheduler.canScheduleExactAlarms(this)
+            finishSilentModePermission(granted)
+            return
+        }
         if (requestCode == REQUEST_PRAYER_TIMING_ACCESS) {
             PrayerReminderScheduler.scheduleNext(this)
             PrayerSummaryNotificationManager.refresh(this)
@@ -293,5 +417,7 @@ class MainActivity : FlutterActivity() {
         private const val REQUEST_EXACT_ALARM_PERMISSION = 6402
         private const val REQUEST_PRAYER_SUMMARY_PERMISSION = 6403
         private const val REQUEST_PRAYER_TIMING_ACCESS = 6404
+        private const val REQUEST_SILENT_MODE_POLICY_ACCESS = 6405
+        private const val REQUEST_SILENT_MODE_EXACT_ALARM = 6406
     }
 }

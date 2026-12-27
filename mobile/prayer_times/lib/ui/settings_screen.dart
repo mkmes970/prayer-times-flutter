@@ -91,6 +91,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _savingRamadanPrayers = false;
   bool _savingHijriDate = false;
   bool _savingAdhanSettings = false;
+  bool _savingSilentMode = false;
   bool _savingDashboardLineColor = false;
 
   PrayerController get controller => widget.controller;
@@ -259,6 +260,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _message('تعذر تحديث تنبيهات الأذان: $error', error: true);
     } finally {
       if (mounted) setState(() => _savingAdhanSettings = false);
+    }
+  }
+
+  Future<void> _setSilentModeEnabled(bool enabled) async {
+    setState(() => _savingSilentMode = true);
+    try {
+      await controller.setSilentModeEnabled(enabled);
+      _message(
+          enabled ? 'تم تفعيل الصامت التلقائي.' : 'تم إيقاف الصامت التلقائي.');
+    } catch (error) {
+      _message(
+        'تعذر ${enabled ? 'تفعيل' : 'إيقاف'} الصامت التلقائي: '
+        '${error.toString().replaceFirst('Bad state: ', '')}',
+        error: true,
+      );
+    } finally {
+      if (mounted) setState(() => _savingSilentMode = false);
     }
   }
 
@@ -1050,6 +1068,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
             icon: const Icon(Icons.save_outlined),
             label: Text(_savingNames ? 'جارٍ الحفظ…' : 'حفظ الاسم'),
           ),
+          SwitchListTile(
+            key: const ValueKey('silent-mode-toggle'),
+            contentPadding: EdgeInsets.zero,
+            title: const Text('تفعيل الصامت'),
+            subtitle: Text(
+              controller.supportsSilentMode
+                  ? '10 دقائق من وقت الإقامة، ولظهر الجمعة 30 دقيقة من الأذان.'
+                  : 'ميزة الصامت التلقائي متاحة على Android فقط.',
+            ),
+            value: controller.settings.silentModeEnabled,
+            onChanged: controller.supportsSilentMode && !_savingSilentMode
+                ? _setSilentModeEnabled
+                : null,
+          ),
+          if (controller.silentModeError != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                controller.silentModeError!,
+                style: TextStyle(color: Colors.red.shade800),
+              ),
+            ),
           _section('أذكار الصباح والمساء'),
           SwitchListTile(
             key: const ValueKey('daily-adhkar-toggle'),

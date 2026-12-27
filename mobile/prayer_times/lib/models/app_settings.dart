@@ -37,6 +37,7 @@ class AppSettings {
     this.adhanEnabled = false,
     this.iqamaNoticeEnabled = false,
     this.dailyAdhkarEnabled = true,
+    this.silentModeEnabled = false,
     this.prayerSummaryEnabled = false,
     this.prayerSummaryPermissionRequested = false,
     this.adhanPrayerEnabled = defaultAdhanPrayerEnabled,
@@ -90,6 +91,7 @@ class AppSettings {
   final bool adhanEnabled;
   final bool iqamaNoticeEnabled;
   final bool dailyAdhkarEnabled;
+  final bool silentModeEnabled;
   final bool prayerSummaryEnabled;
   final bool prayerSummaryPermissionRequested;
   final Map<String, bool> adhanPrayerEnabled;
@@ -140,6 +142,7 @@ class AppSettings {
     bool? adhanEnabled,
     bool? iqamaNoticeEnabled,
     bool? dailyAdhkarEnabled,
+    bool? silentModeEnabled,
     bool? prayerSummaryEnabled,
     bool? prayerSummaryPermissionRequested,
     Map<String, bool>? adhanPrayerEnabled,
@@ -192,8 +195,8 @@ class AppSettings {
       hadithEnabled: hadithEnabled ?? this.hadithEnabled,
       adhanEnabled: adhanEnabled ?? this.adhanEnabled,
       iqamaNoticeEnabled: iqamaNoticeEnabled ?? this.iqamaNoticeEnabled,
-      dailyAdhkarEnabled:
-          dailyAdhkarEnabled ?? this.dailyAdhkarEnabled,
+      dailyAdhkarEnabled: dailyAdhkarEnabled ?? this.dailyAdhkarEnabled,
+      silentModeEnabled: silentModeEnabled ?? this.silentModeEnabled,
       prayerSummaryEnabled: prayerSummaryEnabled ?? this.prayerSummaryEnabled,
       prayerSummaryPermissionRequested: prayerSummaryPermissionRequested ??
           this.prayerSummaryPermissionRequested,
@@ -256,6 +259,7 @@ class AppSettings {
         'adhanEnabled': adhanEnabled,
         'iqamaNoticeEnabled': iqamaNoticeEnabled,
         'dailyAdhkarEnabled': dailyAdhkarEnabled,
+        'silentModeEnabled': silentModeEnabled,
         'prayerSummaryEnabled': prayerSummaryEnabled,
         'prayerSummaryPermissionRequested': prayerSummaryPermissionRequested,
         'adhanPrayerEnabled': adhanPrayerEnabled,
@@ -346,6 +350,7 @@ class AppSettings {
       adhanEnabled: boolean('adhanEnabled', false),
       iqamaNoticeEnabled: boolean('iqamaNoticeEnabled', false),
       dailyAdhkarEnabled: boolean('dailyAdhkarEnabled', true),
+      silentModeEnabled: boolean('silentModeEnabled', false),
       prayerSummaryEnabled: boolean('prayerSummaryEnabled', false),
       prayerSummaryPermissionRequested:
           boolean('prayerSummaryPermissionRequested', false),

@@ -52,6 +52,18 @@ void main() {
         .map((key) => key.substring('settings-section:'.length))
         .toList();
     expect(renderedSections.take(4), sectionOrder);
+    final nameSectionIndex = children.indexWhere(
+      (child) => child.key == const ValueKey('settings-section:اسم المسجد'),
+    );
+    final silentToggleIndex = children.indexWhere(
+      (child) => child.key == const ValueKey('silent-mode-toggle'),
+    );
+    final adhkarSectionIndex = children.indexWhere(
+      (child) =>
+          child.key == const ValueKey('settings-section:أذكار الصباح والمساء'),
+    );
+    expect(nameSectionIndex, lessThan(silentToggleIndex));
+    expect(silentToggleIndex, lessThan(adhkarSectionIndex));
     expect(
         find.byKey(const ValueKey('settings-menu:اسم المسجد')), findsNothing);
 
@@ -68,8 +80,7 @@ void main() {
       350,
       scrollable: scrollable,
     );
-    final dailyToggle =
-        find.byKey(const ValueKey('daily-adhkar-toggle'));
+    final dailyToggle = find.byKey(const ValueKey('daily-adhkar-toggle'));
     expect(tester.widget<SwitchListTile>(dailyToggle).value, isTrue);
     await tester.tap(dailyToggle);
     await tester.pumpAndSettle();

@@ -11,8 +11,10 @@ void main() {
   check(!fresh.adhanEnabled, 'Adhan audio is off by default');
   check(!fresh.iqamaNoticeEnabled, 'Iqama notice is off by default');
   check(fresh.dailyAdhkarEnabled, 'Morning/evening adhkar are on by default');
+  check(!fresh.silentModeEnabled, 'Automatic silent mode is off by default');
   check(
-    AppSettings.fromJson({'dailyAdhkarImagesEnabled': false}).dailyAdhkarEnabled,
+    AppSettings.fromJson({'dailyAdhkarImagesEnabled': false})
+        .dailyAdhkarEnabled,
     'The retired image setting does not disable the text adhkar',
   );
   check(!fresh.prayerSummaryEnabled, 'Prayer summary is off by default');
@@ -40,6 +42,12 @@ void main() {
   check(
     !dailyAdhkarSettings.dailyAdhkarEnabled,
     'Morning/evening adhkar setting persists',
+  );
+  check(
+    AppSettings.fromJson(
+      fresh.copyWith(silentModeEnabled: true).toJson(),
+    ).silentModeEnabled,
+    'Automatic silent mode setting persists',
   );
   check(!AppSettings.fromJson({'timingDefaultsVersion': 1}).hadithEnabled,
       'Older settings default to disabled');

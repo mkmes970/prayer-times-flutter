@@ -33,7 +33,9 @@ for source in \
   PrayerReminderReceiver \
   PrayerReminderScheduler \
   PrayerSummaryNotificationManager \
-  PrayerSummaryReceiver; do
+  PrayerSummaryReceiver \
+  SilentModeReceiver \
+  SilentModeScheduler; do
   sed 's/^package com\.example\.prayer_times$/package com.marwan.prayertimes/' \
     "$TEMPLATE_KOTLIN_DIR/$source.kt" > "$TARGET_KOTLIN_DIR/$source.kt"
 done

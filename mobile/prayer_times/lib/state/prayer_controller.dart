@@ -20,6 +20,7 @@ import '../services/hijri_date.dart';
 import '../services/adhan_alarm_service.dart';
 import '../services/prayer_summary_notification_service.dart';
 import '../services/prayer_reminder_schedule.dart';
+import '../services/silent_mode_service.dart';
 import '../services/local_repository.dart';
 import '../services/bundled_schedules.dart';
 
@@ -85,17 +86,20 @@ class PrayerController extends ChangeNotifier {
   PrayerController({
     LocalRepository? repository,
     AdhanAlarmService? adhanAlarmService,
+    SilentModeService? silentModeService,
     PrayerSummaryNotificationService? prayerSummaryNotificationService,
     DateTime Function()? deviceNow,
   })  : _repository = repository ?? LocalRepository(),
         _deviceNow = deviceNow ?? DateTime.now,
         _adhanAlarmService = adhanAlarmService ?? AdhanAlarmService(),
+        _silentModeService = silentModeService ?? SilentModeService(),
         _prayerSummaryNotificationService = prayerSummaryNotificationService ??
             PrayerSummaryNotificationService();
 
   static const _deviceChannel = MethodChannel('com.example.prayertimes/device');
   final LocalRepository _repository;
   final AdhanAlarmService _adhanAlarmService;
+  final SilentModeService _silentModeService;
   final PrayerSummaryNotificationService _prayerSummaryNotificationService;
   ValueListenable<String?> get webAdhanStatus => _adhanAlarmService.webStatus;
   Future<void> previewWebAdhan() => _adhanAlarmService.previewWebAudio();
@@ -110,6 +114,7 @@ class PrayerController extends ChangeNotifier {
   String? _storageError;
   String? _lastActionError;
   String? _adhanAlarmError;
+  String? _silentModeError;
   String? _prayerSummaryError;
   bool _requestingPrayerSummaryPermission = false;
   String? _deviceTimeZoneId;
@@ -157,6 +162,8 @@ class PrayerController extends ChangeNotifier {
   String? get storageError => _storageError;
   String? get lastActionError => _lastActionError;
   String? get adhanAlarmError => _adhanAlarmError;
+  String? get silentModeError => _silentModeError;
+  bool get supportsSilentMode => _silentModeService.isSupported;
   String? get prayerSummaryError => _prayerSummaryError;
 
   Future<void> initialize() async {
@@ -182,6 +189,7 @@ class PrayerController extends ChangeNotifier {
     }
     refreshClock();
     await _syncAdhanSchedule(requestPermissions: false);
+    await _syncSilentModeSchedule();
     final permissionFlowRan = await _requestPrayerSummaryPermissionIfNeeded();
     if (!permissionFlowRan) await _syncPrayerSummaryNotification();
     await _applyDisplaySettings();
@@ -191,6 +199,7 @@ class PrayerController extends ChangeNotifier {
   Future<void> refreshPrayerSummaryOnResume() async {
     if (!_ready) return;
     refreshClock();
+    await _syncSilentModeSchedule();
     final permissionFlowRan = await _requestPrayerSummaryPermissionIfNeeded();
     if (!permissionFlowRan) await _syncPrayerSummaryNotification();
   }
@@ -248,6 +257,7 @@ class PrayerController extends ChangeNotifier {
     await _syncAdhanSchedule(
       requestPermissions: requestAdhanPermissions,
     );
+    await _syncSilentModeSchedule();
   }
 
   Future<void> _applyDisplaySettings() async {
@@ -494,6 +504,35 @@ class PrayerController extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> _syncSilentModeSchedule() async {
+    if (!_silentModeService.isSupported) {
+      _silentModeError = null;
+      return;
+    }
+
+    try {
+      final hasEvents =
+          await _silentModeService.synchronize(_data, now: _deviceNow());
+      _silentModeError = settings.silentModeEnabled && !hasEvents
+          ? 'اختر منطقة تحتوي على مواقيت مسجلة لتشغيل الصامت تلقائيًا.'
+          : null;
+    } on PlatformException catch (error) {
+      _silentModeError = switch (error.code) {
+        'silent_mode_permission_required' =>
+          'اسمح للتطبيق بالتحكم بوضع عدم الإزعاج من إعدادات Android.',
+        'silent_exact_alarm_permission_required' =>
+          'اسمح للتطبيق بالتنبيهات الدقيقة ليحوّل الهاتف إلى الصامت في وقت الإقامة.',
+        _ => 'تعذر جدولة وضع الصامت: ${error.message ?? error.code}',
+      };
+    } on MissingPluginException {
+      _silentModeError =
+          'نسخة Android الحالية لا تتضمن ميزة الصامت التلقائي؛ أنشئ APK محدثًا.';
+    } catch (error) {
+      _silentModeError = 'تعذر تجهيز مواعيد الصامت: $error';
+    }
+    notifyListeners();
+  }
+
   Future<void> _syncPrayerSummaryNotification() async {
     if (!_prayerSummaryNotificationService.isSupported) {
       _prayerSummaryError = null;
@@ -686,6 +725,44 @@ class PrayerController extends ChangeNotifier {
     }
     final durations = {...settings.iqamaMinutes, prayerId: minutes};
     await updateSettings(settings.copyWith(iqamaMinutes: durations));
+  }
+
+  Future<void> setSilentModeEnabled(bool enabled) async {
+    if (enabled == settings.silentModeEnabled) return;
+    if (!_silentModeService.isSupported) {
+      throw StateError('ميزة الصامت التلقائي متاحة على Android فقط.');
+    }
+    if (enabled && selectedRegion == null) {
+      throw StateError('اختر المنطقة وأدخل مواقيتها أولًا.');
+    }
+    if (enabled && !await _silentModeService.requestPermission()) {
+      throw StateError(
+        'لم يُمنح التطبيق إذن التحكم بالصامت والتنبيهات الدقيقة.',
+      );
+    }
+
+    final previous = _data;
+    _data = AppData(
+      regions: _data.regions,
+      selectedRegionId: _data.selectedRegionId,
+      settings: settings.copyWith(silentModeEnabled: enabled),
+    );
+    try {
+      await _persist();
+      if (enabled && _silentModeError != null) {
+        final error = _silentModeError!;
+        _data = previous;
+        await _persist();
+        throw StateError(error);
+      }
+    } catch (_) {
+      if (_data.settings.silentModeEnabled !=
+          previous.settings.silentModeEnabled) {
+        _data = previous;
+        notifyListeners();
+      }
+      rethrow;
+    }
   }
 
   Future<void> setIqamaDurations(Map<String, int?> values) async {
